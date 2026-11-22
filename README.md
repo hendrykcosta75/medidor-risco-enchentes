@@ -1,0 +1,92 @@
+# Medidor de Risco de Enchentes
+
+Projeto da disciplina Introdução à Engenharia da Computação (IC/UFAL), 2026.2.
+
+Equipe: Filipe Sena Oliveira, Hendryk de Oliveira Costa, Arthur Cauã Ribeiro Alves, Artur Almeida e Kalyl Vinicius de Lima Peixoto.
+
+## O que é
+
+Uma maquete que simula um rio: um reservatório em forma de paralelepípedo, com o sensor ultrassônico HC-SR04 preso no topo, apontado para baixo, e um sensor de chuva YL-83 (FC-37) ao lado.
+
+O Arduino Uno combina o **nível da água** e a **intensidade da chuva** em um índice de risco de 0 a 100% e mostra o resultado em um gradiente de 6 LEDs:
+
+| Faixa | LED | Índice | Situação |
+|---|---|---|---|
+| 1 | verde | 0–19 | normal |
+| 2 | verde | 20–39 | normal, subindo |
+| 3 | amarelo | 40–59 | atenção |
+| 4 | laranja | 60–74 | alerta |
+| 5 | vermelho | 75–89 | perigo |
+| 6 | vermelho piscando + buzzer | 90–100 | transbordo |
+
+```
+índice = nível_% + chuva_% × PESO_CHUVA   (limitado a 100)
+```
+
+Com `PESO_CHUVA = 0.30`, uma chuva forte soma até 30 pontos. Assim, o mesmo nível de água acende um LED mais alto quando está chovendo, como num rio que ainda vai receber a água da chuva.
+
+O circuito no Tinkercad (o potenciômetro faz o papel do sensor de chuva): https://www.tinkercad.com/things/3wevalXI1oR
+
+## Arquivos
+
+- `medidor_enchentes/medidor_enchentes.ino`: código do Arduino. Abra essa pasta na Arduino IDE.
+
+## Ligações
+
+| Componente | Pino do componente | Arduino Uno |
+|---|---|---|
+| HC-SR04 | VCC / GND | 5V / GND |
+| HC-SR04 | TRIG | D9 |
+| HC-SR04 | ECHO | D10 |
+| Sensor de chuva YL-83 (módulo) | VCC / GND | 5V / GND |
+| Sensor de chuva YL-83 (módulo) | AO | A0 (o pino DO não é usado) |
+| Buzzer ativo | + / − | D8 / GND |
+| LED 1 verde | anodo, via resistor de 330 Ω | D7 |
+| LED 2 verde | anodo, via resistor de 330 Ω | D6 |
+| LED 3 amarelo | anodo, via resistor de 330 Ω | D5 |
+| LED 4 laranja | anodo, via resistor de 330 Ω | D4 |
+| LED 5 vermelho | anodo, via resistor de 330 Ω | D3 |
+| LED 6 vermelho (pisca) | anodo, via resistor de 330 Ω | D2 |
+
+O catodo (perna curta) de cada LED vai ao GND. A alimentação vem da fonte de 9 V / 1 A no plug P4 do Arduino ou do cabo USB do notebook.
+
+## Configuração
+
+Todas as variáveis que vocês podem mudar estão no topo do `.ino`, no bloco `CONFIGURACAO`:
+
+| Variável | Padrão | Para que serve |
+|---|---|---|
+| `DISTANCIA_SENSOR_FUNDO_CM` | 25 | distância do sensor até o fundo com o reservatório vazio |
+| `ALTURA_MAXIMA_AGUA_CM` | 20 | altura da água que conta como 100% (transbordo) |
+| `COMPRIMENTO_CM`, `LARGURA_CM` | 30, 20 | medidas internas, só para calcular o volume em litros |
+| `CHUVA_ADC_SECO`, `CHUVA_ADC_MOLHADO` | 1023, 0 | calibração do sensor de chuva (ver abaixo) |
+| `PESO_CHUVA` | 0.30 | quanto a chuva pesa no índice |
+| `CHUVA_MINIMA_PCT` | 10 | abaixo disso conta como "sem chuva" |
+| `LIMIAR_LED[]` | 0, 20, 40, 60, 75, 90 | índice em que cada LED acende |
+| `HISTERESE_PCT` | 3 | evita o LED ficar trocando na fronteira entre duas faixas |
+| `MODO_BARRA` | false | `true` acende todos os LEDs até a faixa atual |
+| `BUZZER_ATIVO` | true | liga ou desliga o buzzer na última faixa |
+| `N_LEITURAS`, `ALFA` | 9, 0.4 | filtro do ultrassônico (mediana + média móvel) contra as ondulações da água |
+| `MOSTRAR_BRUTO` | false | mostra a distância e a leitura do ADC no Monitor Serial |
+
+Deixem pelo menos 3 cm entre o nível máximo da água e o sensor, porque o HC-SR04 não mede abaixo de uns 2 cm.
+
+### Calibrando o sensor de chuva
+
+1. Coloquem `MOSTRAR_BRUTO = true` e abram o Monitor Serial (9600).
+2. Com a placa seca, anotem o valor de `adc=` e coloquem em `CHUVA_ADC_SECO`.
+3. Molhem a placa inteira, anotem o valor e coloquem em `CHUVA_ADC_MOLHADO` (no sensor real, costuma ficar entre 250 e 400).
+4. Voltem `MOSTRAR_BRUTO` para `false`.
+
+A placa deve ficar inclinada, para a água escorrer depois da chuva.
+
+## Saída serial
+
+A cada segundo o Arduino envia, a 9600 baud:
+
+```
+DADOS;nivel_cm;nivel_pct;volume_l;chuva_pct;indice;faixa
+DADOS;19.2;96;11.50;87;100;6
+```
+
+O notebook pode ler essas linhas pela USB, juntar com a previsão do tempo e mandar os alertas.
