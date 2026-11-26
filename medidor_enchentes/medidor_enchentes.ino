@@ -33,7 +33,7 @@ float LARGURA_CM                = 20.0;
 // Leia o valor bruto no Monitor Serial (MOSTRAR_BRUTO = true) com a placa
 // seca e depois molhada, e copie os numeros aqui.
 int   CHUVA_ADC_SECO            = 1023;  // leitura com a placa seca
-int   CHUVA_ADC_MOLHADO         = 0;     // leitura com a placa encharcada
+int   CHUVA_ADC_MOLHADO         = 250;   // leitura com a placa encharcada (medido: ~135-330)
                                          // (no sensor real costuma ficar entre 250 e 400)
 
 // --- Calculo do risco ---
