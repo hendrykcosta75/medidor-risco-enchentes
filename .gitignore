@@ -1,0 +1,20 @@
+# Configuração local de ferramentas (Claude Code, verificador de design)
+.claude/
+.impeccable/
+**/.impeccable/
+
+# Variáveis de ambiente e chaves (o .env.example, sem valores, fica no git)
+.env
+.env.*
+!.env.example
+
+# Dependências, builds e caches
+node_modules/
+.next/
+.next-dev/
+*.tsbuildinfo
+
+# Logs e arquivos do sistema
+*.log
+.DS_Store
+Thumbs.db
