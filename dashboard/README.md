@@ -82,6 +82,12 @@ Em http://localhost:3000/saude ficam os testes da montagem: acender cada LED, a 
 
 Cada botão manda pelo bridge o mesmo comando de um caractere do Monitor Serial (`1`–`6`, `l`, `a`, `d`, `b`, `r`, `u`, `h`), então o Uno precisa estar com o sketch `teste_hardware` gravado. Se chegarem linhas `DADOS`, a aba avisa que o Uno está com o `medidor_enchentes`. Com `/saude?simulada` quem responde é um simulador no navegador (`lib/hardware/simulado.ts`).
 
+## Aba Esquema
+
+Em http://localhost:3000/esquema fica o circuito montado, em 3D: o Uno, a protoboard com o trilho de GND dividido e o jumper, o HC-SR04 (D9/D10), o módulo e a placa de chuva (A0), o buzzer (D8) e os seis LEDs do D7 ao D2 com os resistores de 330 Ω. A figura se monta ao abrir a aba. Arrastem para girar. Ao lado fica a tabela das ligações: passar o mouse numa linha destaca a peça na figura (com o nome dela) e esmaece o resto. Clicar numa linha ou numa peça abre a ficha da peça, com o botão **Aproximar**. Os LEDs da figura seguem a faixa que está chegando (do Arduino ou de um cenário), e o LED 6 pisca com o buzzer na faixa 6. Pelos botões da figura dá para acender uma faixa à mão e trocar a alimentação entre USB e fonte 9 V no P4.
+
+A figura é uma página à parte (`public/esquema/circuito.html`) feita com o [Colorfigures](https://april-zhu.com/colorfigures) (MIT). A fonte e o jeito de gerar de novo estão em `esquema/README.md`.
+
 ## Organização
 
 - `lib/protocolo.ts`: parser e formato da linha `DADOS;...`.
@@ -92,6 +98,7 @@ Cada botão manda pelo bridge o mesmo comando de um caractere do Monitor Serial 
 - `hooks/useSensorStream.ts`: devolve `{ leitura, status, ultimaAtualizacao }`, com status `conectando`, `ao vivo`, `sem dados` ou `desconectado`.
 - `lib/hardware/`: comandos e parser das linhas do `teste_hardware`, a interface `FonteHardware`, a `HardwareWebSocket` (bridge) e o simulador.
 - `hooks/useHardware.ts`: transforma as linhas do sketch no estado da aba Saúde e expõe `enviar(comando)`.
+- `lib/circuito.ts` e `esquema/`: ligações do circuito e a fonte da figura 3D.
 - `components/`: céu de fundo, título com água, cards do rio, do risco e da chuva, alertas, tela de abertura, controle de demo e os cards da aba Saúde.
 - `public/icones/`: ícones 3D do Fluent Emoji (Microsoft, MIT); veja `public/icones/LICENCAS.md`.
 
