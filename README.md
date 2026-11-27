@@ -7,7 +7,7 @@
   <img src="https://img.shields.io/badge/Arduino-Uno-00878F?logo=arduino&logoColor=white" alt="Arduino Uno">
   <img src="https://img.shields.io/badge/Next.js-15-000000?logo=nextdotjs&logoColor=white" alt="Next.js 15">
   <img src="https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white" alt="TypeScript 5">
-  <a href="../../releases/tag/uno-v1.0.0"><img src="https://img.shields.io/badge/firmware-uno--v1.0.0-0ea5e9" alt="Firmware uno-v1.0.0"></a>
+  <a href="https://github.com/hendrykcosta75/medidor-risco-enchentes/releases/tag/uno-v1.0.0"><img src="https://img.shields.io/badge/firmware-uno--v1.0.0-0ea5e9" alt="Firmware uno-v1.0.0"></a>
   <img src="https://img.shields.io/badge/status-em%20desenvolvimento-f59e0b" alt="Status: em desenvolvimento">
 </p>
 
@@ -144,7 +144,7 @@ No boot vêm antes as linhas `Medidor de enchentes pronto.` e o cabeçalho. Com 
 
 Um painel web mostra as leituras do Arduino num projetor: o nível do rio, o índice de risco com a faixa e a intensidade da chuva, sobre um céu que muda com a faixa. Ele recebe as linhas `DADOS` pela USB.
 
-> O painel está em desenvolvimento na branch [`dashboard-design`](../../tree/dashboard-design/dashboard) e entra na `main` depois do teste com o Uno de verdade.
+> O painel está em desenvolvimento na branch [`dashboard-design`](https://github.com/hendrykcosta75/medidor-risco-enchentes/tree/dashboard-design/dashboard) e entra na `main` depois do teste com o Uno de verdade.
 
 <p align="center">
   <img src="docs/img/dashboard-faixa-1-normal.png" alt="Painel na faixa 1, normal: rio baixo, sol e anel verde" width="900">
