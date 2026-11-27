@@ -1001,7 +1001,7 @@ function cena(st, m) {
   return s;
 }
 
-/* ---------- rótulos: pílula com um ponto no lugar da peça ---------- */
+/* ---------- rótulos: pílula com um ponto no lugar da peça; só aparece a da peça sob o mouse (ou escolhida) ---------- */
 let escalaRotulo = 1;   // largura da viewBox atual / largura original (o zoom não aumenta os rótulos)
 const ROTULOS = [
   { parte: 'arduino', at: [96, 92, UNO.z1], texto: 'ARDUINO UNO', dx: 46, dy: -58 },
@@ -1046,7 +1046,7 @@ function montar(st, ui) {
 const ui = mountFigure({
   fig: '1', turn: 'full', title: 'Circuito do medidor de enchente', credit: true,
   size: [W, D, H], center: [W / 2, D / 2 - 6], palette: 'cobalt',
-  state: { build: 0, rotulos: true, modo: 'vivo', faixaVivo: null, vivo: false, energia: 'usb', hover: null, sel: null, zoom: null, tx: false, piscaOff: false },
+  state: { build: 0, rotulos: false, modo: 'vivo', faixaVivo: null, vivo: false, energia: 'usb', hover: null, sel: null, zoom: null, tx: false, piscaOff: false },
   scene: cena,
   buttons: [
     { label: 'Montar de novo', onClick: (st, ui) => montar(st, ui) },
@@ -1057,7 +1057,6 @@ const ui = mountFigure({
     { label: 'Alimentação', choices: st => [
         { label: 'USB do notebook', current: st.energia === 'usb', onClick: st => { st.energia = 'usb'; } },
         { label: 'Fonte 9 V no P4', current: st.energia === 'fonte', onClick: st => { st.energia = 'fonte'; } } ] },
-    { label: 'Rótulos', onClick: st => { st.rotulos = !st.rotulos; } },
   ],
   acts: { parte: (st, el, ui) => selecionar(el.dataset.part, true) },
   params: (st, q) => {
@@ -1065,7 +1064,7 @@ const ui = mountFigure({
     const fx = +q.get('faixa'); if (fx >= 1 && fx <= 6) st.modo = fx;
     if (q.get('energia') === 'fonte') st.energia = 'fonte';
     if (PARTES[q.get('hover')]) st.hover = q.get('hover');
-    if (q.get('rotulos') === '0') st.rotulos = false;
+    if (q.get('rotulos') === '1') st.rotulos = true;
   },
 });
 

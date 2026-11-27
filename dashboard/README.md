@@ -84,7 +84,7 @@ Cada botão manda pelo bridge o mesmo comando de um caractere do Monitor Serial 
 
 ## Aba Esquema
 
-Em http://localhost:3000/esquema fica o circuito montado, em 3D: o Uno, a protoboard com o trilho de GND dividido e o jumper, o HC-SR04 (D9/D10), o módulo e a placa de chuva (A0), o buzzer (D8) e os seis LEDs do D7 ao D2 com os resistores de 330 Ω. A figura se monta ao abrir a aba. Arrastem para girar. Passar o mouse numa peça mostra o que ela faz e esmaece o resto. Clicar abre a ficha da peça, com o botão **Aproximar**. Ao lado fica a tabela das ligações, que destaca a mesma peça. Os LEDs da figura seguem a faixa que está chegando (do Arduino ou de um cenário), e o LED 6 pisca com o buzzer na faixa 6. Pelos botões da figura dá para acender uma faixa à mão e trocar a alimentação entre USB e fonte 9 V no P4.
+Em http://localhost:3000/esquema fica o circuito montado, em 3D: o Uno, a protoboard com o trilho de GND dividido e o jumper, o HC-SR04 (D9/D10), o módulo e a placa de chuva (A0), o buzzer (D8) e os seis LEDs do D7 ao D2 com os resistores de 330 Ω. A figura se monta ao abrir a aba. Arrastem para girar. Passar o mouse numa peça mostra o nome dela, o que ela faz e esmaece o resto. Clicar abre a ficha da peça, com o botão **Aproximar**. Ao lado fica a tabela das ligações, que destaca a mesma peça. Os LEDs da figura seguem a faixa que está chegando (do Arduino ou de um cenário), e o LED 6 pisca com o buzzer na faixa 6. Pelos botões da figura dá para acender uma faixa à mão e trocar a alimentação entre USB e fonte 9 V no P4.
 
 A figura é uma página à parte (`public/esquema/circuito.html`) feita com o [Colorfigures](https://april-zhu.com/colorfigures) (MIT). A fonte e o jeito de gerar de novo estão em `esquema/README.md`.
 
