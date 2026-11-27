@@ -159,17 +159,7 @@ function CartaoCenarioBase({
           <div className="h-full rounded-full bg-texto transition-[width] duration-1000 ease-linear" style={{ width: `${((passo ?? 0) / info.previa.length) * 100}%` }} />
         </div>
       )}
-      <footer className="mt-3 flex shrink-0 items-center gap-2">
-        <ul className="flex max-h-[44px] min-w-0 flex-1 flex-wrap gap-1 overflow-hidden">
-          {info.testa.map((t) => (
-            <li
-              key={t}
-              className="rounded-full bg-texto/[0.06] px-2 py-0.5 text-[11px] text-texto-2"
-            >
-              {t}
-            </li>
-          ))}
-        </ul>
+      <footer className="mt-3 flex shrink-0 items-center justify-end gap-2">
         {tocando ? (
           <button
             type="button"
