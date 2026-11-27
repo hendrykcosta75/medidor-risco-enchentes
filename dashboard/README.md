@@ -55,7 +55,7 @@ $env:PORTA="COM3"; npm run dev:all
 - **Linux:** `ls /dev/ttyACM* /dev/ttyUSB*` (o Uno original é `ttyACM0`; clones com CH340 viram `ttyUSB0`). Se der "permission denied", entre no grupo da porta: `sudo usermod -aG dialout $USER` e saia e entre de novo na sessão.
 - **macOS:** `ls /dev/cu.usbmodem* /dev/cu.usbserial*`.
 
-Outras variáveis do bridge: `BAUD` (padrão 9600), `WS_PORTA` (padrão 8787). Se mudar a `WS_PORTA`, rode o painel com `NEXT_PUBLIC_BRIDGE_URL=ws://127.0.0.1:NOVA_PORTA`.
+Outras variáveis do bridge: `BAUD` (padrão 9600), `WS_PORTA` (padrão 8787). Se mudar a `WS_PORTA`, rode o painel com `NEXT_PUBLIC_BRIDGE_URL=ws://127.0.0.1:NOVA_PORTA`, ou só abra a página com `?bridge=NOVA_PORTA` (por exemplo, para testar um segundo bridge sem derrubar o primeiro).
 
 ### Para a apresentação
 
@@ -88,17 +88,34 @@ Em http://localhost:3000/esquema fica o circuito montado, em 3D: o Uno, a protob
 
 A figura é uma página à parte (`public/esquema/circuito.html`) feita com o [Colorfigures](https://april-zhu.com/colorfigures) (MIT). A fonte e o jeito de gerar de novo estão em `esquema/README.md`.
 
+## Aba Simulação
+
+Em http://localhost:3000/simulacao ficam sete cenários prontos para testar o painel sem o Arduino:
+
+| Cenário | O que testa |
+|---|---|
+| Seco e normal | faixa 1; gotas abaixo de 10% contam como zero |
+| Chuva fraca subindo | faixas 1 → 2 → 3 |
+| Chuva forte, nível médio | a chuva (peso 0,30) empurra a faixa de 3 para 5 sem o rio subir |
+| Enchente rápida | sobe até a faixa 6, com o alarme |
+| Escoamento depois da chuva | desce de 6 até 1, passo a passo |
+| Fronteira entre faixas | histerese de 3 no limiar 40 |
+| Sensor sem eco e leitura perdida | nível congelado sem eco; 8 s sem linhas mostram "sem dados" |
+
+Cada cartão mostra a prévia do índice e das faixas. **Tocar** pede ao bridge simulado (`npm run dev:mock`) que mande as linhas `DADOS` do cenário, uma por segundo, no lugar do rio automático; todo painel aberto recebe. No fim, o último estado fica parado até **Voltar ao rio automático**. As linhas saem de `bridge/firmware.mjs`, que repete o `loop()` do sketch (filtro do ultrassônico, arredondamentos, corte da chuva abaixo de 10%, índice = nível% + chuva% × 0,30 limitado a 100, limiares 0/20/40/60/75/90 e histerese de 3). Com o Arduino de verdade ligado, os cenários ficam desligados, para não misturar dados inventados com os reais.
+
 ## Organização
 
 - `lib/protocolo.ts`: parser e formato da linha `DADOS;...`.
 - `lib/faixas.ts`: faixas, cores, nomes da chuva e a mesma histerese do sketch.
-- `bridge/`: `index.mjs` (serial ↔ WebSocket, procura a porta e reconecta) e `mock.mjs` (Arduino de mentira para `MOCK=1` e `MOCK=teste`).
+- `bridge/`: `index.mjs` (serial ↔ WebSocket, procura a porta e reconecta), `mock.mjs` (Arduino de mentira para `MOCK=1` e `MOCK=teste`), `firmware.mjs` (o `loop()` do sketch em JavaScript) e `cenarios.mjs` (os cenários da aba Simulação).
 - `lib/bridge/cliente.ts`: conexão do navegador com o bridge, com reconexão.
 - `lib/fontes/`: a interface `FonteSensor`, a `FonteWebSocket` (bridge) e a `FonteSimulada`.
 - `hooks/useSensorStream.ts`: devolve `{ leitura, status, ultimaAtualizacao }`, com status `conectando`, `ao vivo`, `sem dados` ou `desconectado`.
 - `lib/hardware/`: comandos e parser das linhas do `teste_hardware`, a interface `FonteHardware`, a `HardwareWebSocket` (bridge) e o simulador.
 - `hooks/useHardware.ts`: transforma as linhas do sketch no estado da aba Saúde e expõe `enviar(comando)`.
 - `lib/circuito.ts` e `esquema/`: ligações do circuito e a fonte da figura 3D.
+- `hooks/useCenarios.ts`: aba Simulação; toca os cenários e acompanha as linhas `DADOS`.
 - `components/`: céu de fundo, título com água, cards do rio, do risco e da chuva, alertas, tela de abertura, controle de demo e os cards da aba Saúde.
 - `public/icones/`: ícones 3D do Fluent Emoji (Microsoft, MIT); veja `public/icones/LICENCAS.md`.
 

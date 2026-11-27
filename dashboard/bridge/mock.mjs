@@ -2,6 +2,8 @@
 // linhas que os sketches escrevem na serial, então o painel não sabe a
 // diferença. Serve para apresentar ou desenvolver sem a placa.
 
+import { rodarCenario } from "./cenarios.mjs";
+
 const ALTURA_CM = 20;
 const VOLUME_POR_CM = (30 * 20) / 1000; // reservatório de 30 × 20 cm, em litros
 const LIMIARES = [0, 20, 40, 60, 75, 90];
@@ -17,16 +19,47 @@ function faixaCom(indice, atual) {
   return f + 1;
 }
 
-/** medidor_enchentes.ino: uma linha DADOS por segundo, rio sobe e desce. */
-function medidor(linha) {
+/**
+ * medidor_enchentes.ino: uma linha DADOS por segundo, rio sobe e desce.
+ * tocarCenario() troca o rio automático por um cenário da aba Simulação
+ * (bridge/cenarios.mjs) e, no fim, segura o último estado até pararCenario().
+ */
+function medidor(linha, aoMudarCenario = () => {}) {
   let t = 0;
   let faixa = 1;
   let rajada = 0;
+  let cenario = null; // { id, titulo, passos, i }
   setTimeout(() => {
     linha("Medidor de enchentes pronto.");
     linha("DADOS;nivel_cm;nivel_pct;volume_l;chuva_pct;indice;faixa");
   }, 1500);
+
+  const avisar = () =>
+    aoMudarCenario(
+      cenario
+        ? {
+            id: cenario.id,
+            titulo: cenario.titulo,
+            passo: Math.min(cenario.i, cenario.passos.length),
+            total: cenario.passos.length,
+            estado: cenario.i >= cenario.passos.length ? "fim" : "tocando",
+            nota: cenario.passos[Math.min(cenario.i, cenario.passos.length) - 1]?.nota ?? null,
+          }
+        : { id: null, estado: "automatico" },
+    );
+
   const id = setInterval(() => {
+    if (cenario) {
+      const { passos } = cenario;
+      // no fim, repete o último segundo como o Uno faria com o rio parado
+      const p = passos[Math.min(cenario.i, passos.length - 1)];
+      if (p.linha) linha(p.linha);
+      if (cenario.i < passos.length) {
+        cenario.i += 1;
+        avisar();
+      }
+      return;
+    }
     t += 1;
     if (Math.random() < 0.04) rajada = 50 + Math.random() * 50;
     rajada = Math.max(0, rajada - 2);
@@ -37,7 +70,23 @@ function medidor(linha) {
     faixa = faixaCom(indice, faixa);
     linha(`DADOS;${nivelCm.toFixed(1)};${nivelPct};${(nivelCm * VOLUME_POR_CM).toFixed(2)};${chuva};${indice};${faixa}`);
   }, 1000);
-  return { parar: () => clearInterval(id), enviar: () => true };
+
+  return {
+    parar: () => clearInterval(id),
+    enviar: () => true,
+    tocarCenario(c) {
+      const passos = rodarCenario(c);
+      // o último segundo que chega de verdade é o que fica repetindo no fim
+      const ultimo = [...passos].reverse().find((p) => p.linha);
+      cenario = { id: c.id, titulo: c.titulo, passos: passos.map((p, i) => (i === passos.length - 1 && !p.linha ? ultimo : p)), i: 0 };
+      avisar();
+    },
+    pararCenario() {
+      cenario = null;
+      avisar();
+    },
+    estadoCenario: () => cenario,
+  };
 }
 
 /** teste_hardware.ino: leitura a cada 1 s e resposta aos comandos. */
@@ -104,6 +153,6 @@ function teste(linha) {
   return { parar: () => clearInterval(id), enviar };
 }
 
-export function iniciarMock(tipo, linha) {
-  return tipo === "teste" ? teste(linha) : medidor(linha);
+export function iniciarMock(tipo, linha, aoMudarCenario) {
+  return tipo === "teste" ? teste(linha) : medidor(linha, aoMudarCenario);
 }

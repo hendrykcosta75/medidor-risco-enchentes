@@ -3,15 +3,36 @@ import type { Conexao } from "../fontes/tipos";
 /** Endereço do bridge/ (node bridge/index.mjs). */
 export const URL_BRIDGE = process.env.NEXT_PUBLIC_BRIDGE_URL ?? "ws://127.0.0.1:8787";
 
+/** ?bridge=8788 na URL usa um segundo bridge local (WS_PORTA=8788), para
+ *  testar sem derrubar o que está rodando. */
+function urlDoBridge() {
+  if (typeof location === "undefined") return URL_BRIDGE;
+  const porta = new URLSearchParams(location.search).get("bridge");
+  return porta && /^\d{2,5}$/.test(porta) ? `ws://127.0.0.1:${porta}` : URL_BRIDGE;
+}
+
+/** Cenário da aba Simulação tocando no bridge simulado (bridge/cenarios.mjs). */
+export interface EstadoCenario {
+  id: string | null;
+  titulo?: string;
+  passo?: number;
+  total?: number;
+  estado: "tocando" | "fim" | "automatico" | "indisponivel";
+  nota?: string | null;
+  motivo?: string;
+}
+
 type MsgBridge =
   | { tipo: "linha"; texto: string; hora: number }
-  | { tipo: "conexao"; estado: "procurando" | "conectado" | "desconectado"; porta: string | null; mock: string | null };
+  | { tipo: "conexao"; estado: "procurando" | "conectado" | "desconectado"; porta: string | null; mock: string | null }
+  | ({ tipo: "cenario" } & EstadoCenario);
 
 export interface OuvintesBridge {
   aoReceberLinha(texto: string): void;
   aoMudarConexao(conexao: Conexao): void;
   /** frase curta dizendo de onde vêm os dados, para o topo e os avisos */
   aoMudarOrigem?(origem: string): void;
+  aoMudarCenario?(cenario: EstadoCenario): void;
 }
 
 /**
@@ -30,7 +51,7 @@ export function conectarBridge(ouvintes: OuvintesBridge) {
 
   const abrir = () => {
     if (!vivo) return;
-    ws = new WebSocket(URL_BRIDGE);
+    ws = new WebSocket(urlDoBridge());
     ws.onopen = () => {
       espera = 1000;
     };
@@ -42,6 +63,7 @@ export function conectarBridge(ouvintes: OuvintesBridge) {
         return;
       }
       if (msg.tipo === "linha") ouvintes.aoReceberLinha(msg.texto);
+      else if (msg.tipo === "cenario") ouvintes.aoMudarCenario?.(msg);
       else if (msg.tipo === "conexao") {
         ouvintes.aoMudarConexao(msg.estado === "conectado" ? "conectado" : "desconectado");
         ouvintes.aoMudarOrigem?.(
@@ -68,6 +90,12 @@ export function conectarBridge(ouvintes: OuvintesBridge) {
   return {
     enviar(texto: string) {
       if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ tipo: "comando", texto }));
+    },
+    /** id de um cenário, ou null para voltar ao rio automático */
+    cenario(id: string | null) {
+      if (ws?.readyState !== WebSocket.OPEN) return false;
+      ws.send(JSON.stringify(id ? { tipo: "cenario", acao: "tocar", id } : { tipo: "cenario", acao: "parar" }));
+      return true;
     },
     parar() {
       vivo = false;
