@@ -6,16 +6,15 @@ import { Streamdown } from "streamdown";
 import { ResultadoFerramenta } from "./Ferramentas";
 
 // A conversa da aba IA: mensagens, o campo de pergunta e a tela vazia.
-// Inspirado no padrão dos assistentes atuais: coluna central, a resposta sem
-// balão (só texto bem tipografado), a pergunta como uma pílula clara à direita
-// e o campo flutuando embaixo.
+// Como um chat comum: a resposta num balão claro à esquerda, a pergunta num
+// balão escuro à direita, o campo flutuando embaixo.
 
 export function Mensagem({ m, animando, aoPerguntar }: { m: UIMessage; animando: boolean; aoPerguntar(q: string): void }) {
   if (m.role === "user") {
     const t = m.parts.map((p) => (p.type === "text" ? p.text : "")).join("");
     return (
       <div className="flex justify-end">
-        <p className="max-w-[80%] whitespace-pre-wrap rounded-[22px] bg-white/80 px-4 py-2.5 text-[15px] leading-relaxed text-texto">{t}</p>
+        <p className="max-w-[80%] whitespace-pre-wrap rounded-[22px] rounded-br-md bg-texto px-4 py-2.5 text-[15px] leading-relaxed text-white">{t}</p>
       </div>
     );
   }
@@ -24,7 +23,7 @@ export function Mensagem({ m, animando, aoPerguntar }: { m: UIMessage; animando:
     isToolUIPart(p) && (p as { input?: { bloco?: { tipo?: string } } }).input?.bloco?.tipo === "acoes";
   const partes = [...m.parts.filter((p) => !ehAcoes(p)), ...m.parts.filter(ehAcoes)];
   return (
-    <div className="text-[15px] leading-[1.7] text-texto-2">
+    <div className="mr-auto w-fit min-w-[min(100%,280px)] max-w-[92%] rounded-[22px] rounded-bl-md bg-white/90 px-5 py-4 text-[15px] leading-[1.7] text-texto-2 shadow-[0_8px_24px_-18px_rgb(16_42_84/0.45)]">
       {partes.map((p, i) => {
         if (p.type === "text")
           return (

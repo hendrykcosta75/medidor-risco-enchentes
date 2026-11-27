@@ -79,7 +79,11 @@ export default function IA() {
                   {messages.map((m, i) => (
                     <Mensagem key={m.id} m={m} animando={estado === "streaming" && i === messages.length - 1} aoPerguntar={perguntar} />
                   ))}
-                  {estado === "submitted" && <p className="texto-brilho w-fit text-[14px]">Pensando…</p>}
+                  {estado === "submitted" && (
+                    <div className="w-fit rounded-[22px] rounded-bl-md bg-white/90 px-5 py-3">
+                      <p className="texto-brilho text-[14px]">Pensando…</p>
+                    </div>
+                  )}
                 </div>
               )}
               {error && (

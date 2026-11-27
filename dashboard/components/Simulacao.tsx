@@ -1,9 +1,10 @@
 "use client";
 
-import { memo, useEffect, useRef, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { FAIXAS, fmt1, nomeChuva } from "@/lib/faixas";
 import type { EstadoCenario } from "@/lib/bridge/cliente";
 import type { Faixa, Leitura } from "@/lib/protocolo";
+import { IconePeca } from "./IconesCircuito";
 import { Led } from "./Saude";
 
 export interface PassoPrevia {
@@ -22,180 +23,82 @@ export interface InfoCenario {
   previa: PassoPrevia[];
 }
 
-const LIMIARES = [20, 40, 60, 75, 90];
 const FAIXAS_LISTA: Faixa[] = [1, 2, 3, 4, 5, 6];
 
-// ---------- gráfico de um cenário ----------
+// ---------- ícone de um cenário ----------
 
-/** Tamanho do elemento, para o gráfico desenhar no tamanho real (sem esticar o texto). */
-function useTamanho<T extends HTMLElement>() {
-  const ref = useRef<T>(null);
-  const [tam, setTam] = useState({ w: 400, h: 140 });
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([e]) => {
-      const { width, height } = e.contentRect;
-      if (width > 0 && height > 0)
-        setTam({ w: Math.round(width), h: Math.round(height) });
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  return [ref, tam] as const;
-}
+const Icone3D = ({ nome, alt, grande = false }: { nome: string; alt: string; grande?: boolean }) => (
+  // eslint-disable-next-line @next/next/no-img-element
+  <img
+    src={`/icones/${nome}.png`}
+    alt={alt}
+    className={`${grande ? "h-[min(96px,100%)]" : "h-[min(72px,100%)]"} w-auto object-contain drop-shadow-[0_10px_14px_rgb(16_42_84/0.18)]`}
+  />
+);
+const Seta = () => (
+  <span className="text-[20px] text-texto-3" aria-hidden>
+    →
+  </span>
+);
 
-/**
- * Índice (linha grossa, na cor da faixa que o firmware escolheu) e nível
- * (tracejado) ao longo do cenário; o vão entre os dois é a chuva. Trechos sem
- * linha DADOS ficam em branco; sem eco, a linha fica pontilhada.
- */
-function Grafico({
-  previa,
-  passo,
-}: {
-  previa: PassoPrevia[];
-  passo: number | null;
-}) {
-  const [ref, { w, h }] = useTamanho<HTMLDivElement>();
-  // margem para os números do eixo à esquerda e para a bolinha do marcador em cima
-  const LARG = Math.max(40, w - 24);
-  const ALT = Math.max(30, h - 12);
-  const n = previa.length;
-  const x = (i: number) => (i / Math.max(1, n - 1)) * LARG;
-  const y = (v: number) => ALT - (v / 100) * ALT;
-
-  const segmentos: React.ReactNode[] = [];
-  const nivel: string[] = [];
-  let caminhoNivel = "";
-  previa.forEach((p, i) => {
-    const l = p.leitura;
-    if (!l || p.perdida) {
-      if (caminhoNivel) nivel.push(caminhoNivel);
-      caminhoNivel = "";
-      return;
-    }
-    caminhoNivel += `${caminhoNivel ? "L" : "M"}${x(i).toFixed(1)} ${y(l.nivelPct).toFixed(1)}`;
-    const ant = previa[i - 1];
-    if (ant?.leitura && !ant.perdida) {
-      segmentos.push(
-        <line
-          key={i}
-          x1={x(i - 1)}
-          y1={y(ant.leitura.indice)}
-          x2={x(i)}
-          y2={y(l.indice)}
-          stroke={FAIXAS[l.faixa as Faixa].cor}
-          strokeWidth={3}
-          strokeLinecap="round"
-          strokeDasharray={p.semEco ? "1 5" : undefined}
-        />,
+/** O que acontece no cenário, em ícones (os mesmos 3D do painel). */
+function IconeCenario({ id }: { id: string }) {
+  switch (id) {
+    case "seco":
+      return <Icone3D nome="sun" alt="sol, sem chuva" grande />;
+    case "chuva-fraca":
+      return (
+        <>
+          <Icone3D nome="sun" alt="sol" />
+          <Seta />
+          <Icone3D nome="sun_behind_rain_cloud" alt="chuva fraca" />
+        </>
       );
-    }
-  });
-  if (caminhoNivel) nivel.push(caminhoNivel);
-
-  const notas = previa
-    .map((p, i) => (p.nota ? { i, nota: p.nota } : null))
-    .filter(Boolean) as { i: number; nota: string }[];
-  const perdidas = previa
-    .map((p, i) => (p.perdida ? i : -1))
-    .filter((i) => i >= 0);
-
-  return (
-    <div ref={ref} className="h-full w-full">
-      <svg
-        viewBox={`-20 -8 ${w} ${h}`}
-        width={w}
-        height={h}
-        className="block overflow-visible"
-        role="img"
-        aria-label="Índice ao longo do cenário"
-      >
-        {/* faixas de fundo */}
-        {[0, ...LIMIARES].map((a, k) => {
-          const b = [...LIMIARES, 100][k];
-          return (
-            <rect
-              key={a}
-              x={0}
-              width={LARG}
-              y={y(b)}
-              height={y(a) - y(b)}
-              fill={FAIXAS[(k + 1) as Faixa].cor}
-              opacity={0.08}
-            />
-          );
-        })}
-        {LIMIARES.map((a) => (
-          <g key={a}>
-            <line
-              x1={0}
-              x2={LARG}
-              y1={y(a)}
-              y2={y(a)}
-              stroke="rgb(15 37 64 / 0.1)"
-              strokeWidth={1}
-            />
-            <text
-              x={-4}
-              y={y(a) + 3.5}
-              textAnchor="end"
-              className="fill-texto-3 font-mono"
-              fontSize={9}
-            >
-              {a}
-            </text>
-          </g>
-        ))}
-        {perdidas.length > 0 && (
-          <rect
-            x={x(perdidas[0] - 0.5)}
-            width={
-              x(perdidas[perdidas.length - 1] + 0.5) - x(perdidas[0] - 0.5)
-            }
-            y={0}
-            height={ALT}
-            fill="rgb(15 37 64 / 0.06)"
-          />
-        )}
-        {nivel.map((d, k) => (
-          <path
-            key={k}
-            d={d}
-            fill="none"
-            stroke="#52678A"
-            strokeOpacity={0.55}
-            strokeWidth={1.4}
-            strokeDasharray="4 3"
-          />
-        ))}
-        {segmentos}
-        {notas.map(({ i, nota }) => (
-          <g key={i}>
-            <line
-              x1={x(i)}
-              x2={x(i)}
-              y1={ALT}
-              y2={ALT - 6}
-              stroke="#0F2540"
-              strokeOpacity={0.5}
-            />
-            <title>{nota}</title>
-          </g>
-        ))}
-        {passo !== null && (
-          <g
-            style={{ transition: "transform 900ms linear" }}
-            transform={`translate(${x(Math.min(passo, n - 1))} 0)`}
-          >
-            <line y1={-4} y2={ALT} stroke="#0F2540" strokeWidth={1.5} />
-            <circle cy={-4} r={3.5} fill="#0F2540" />
-          </g>
-        )}
-      </svg>
-    </div>
-  );
+    case "chuva-forte":
+      return <Icone3D nome="cloud_with_rain" alt="chuva forte" grande />;
+    case "enchente":
+      return (
+        <>
+          <Icone3D nome="cloud_with_lightning_and_rain" alt="tempestade" />
+          <Icone3D nome="house" alt="casa na beira do rio" />
+        </>
+      );
+    case "escoamento":
+      return (
+        <>
+          <Icone3D nome="cloud_with_rain" alt="chuva" />
+          <Seta />
+          <Icone3D nome="sun" alt="sol" />
+        </>
+      );
+    case "fronteira":
+      return (
+        <div className="flex items-end gap-3" aria-label="LEDs das faixas 2 e 3">
+          <div className="origin-bottom scale-125">
+            <Led cor={FAIXAS[2].cor} aceso />
+          </div>
+          <span className="pb-3 text-[20px] text-texto-3" aria-hidden>
+            ⇄
+          </span>
+          <div className="origin-bottom scale-125">
+            <Led cor={FAIXAS[3].cor} aceso />
+          </div>
+        </div>
+      );
+    case "sem-eco":
+      return (
+        <div className="relative" aria-label="HC-SR04 sem eco">
+          <div className="origin-center scale-[2.2]">
+            <IconePeca id="hcsr04" cor="#2f6fd6" />
+          </div>
+          <span className="absolute -right-6 -top-5 flex h-6 w-6 items-center justify-center rounded-full bg-[#DC2626] text-[13px] font-bold text-white ring-2 ring-white">
+            ✕
+          </span>
+        </div>
+      );
+    default:
+      return null;
+  }
 }
 
 // ---------- cartão de um cenário ----------
@@ -255,10 +158,15 @@ function CartaoCenarioBase({
         {info.resumo}
       </p>
 
-      {/* o gráfico fica com a altura que sobrar: em tela baixa ele encolhe e o botão continua dentro do cartão */}
-      <div className="mt-3 min-h-[56px] flex-1">
-        <Grafico previa={info.previa} passo={passo} />
+      {/* os ícones ficam com a altura que sobrar: em tela baixa eles encolhem e o botão continua dentro do cartão */}
+      <div className="mt-3 flex min-h-[48px] flex-1 items-center justify-center gap-3">
+        <IconeCenario id={info.id} />
       </div>
+      {meu && (
+        <div className="mt-2 h-1 overflow-hidden rounded-full bg-texto/[0.08]" aria-label={`passo ${passo} de ${info.previa.length}`}>
+          <div className="h-full rounded-full bg-texto transition-[width] duration-1000 ease-linear" style={{ width: `${((passo ?? 0) / info.previa.length) * 100}%` }} />
+        </div>
+      )}
       <div className="shrink-0">
         <div className="mt-2 flex items-center gap-1.5 text-[11px] text-texto-3">
           <span>faixas</span>

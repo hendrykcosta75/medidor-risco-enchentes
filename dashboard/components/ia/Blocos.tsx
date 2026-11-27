@@ -13,7 +13,7 @@ const corFaixa = (f?: number) => (f && f >= 1 && f <= 6 ? FAIXAS[f as Faixa] : n
 
 export function Moldura({ titulo, children, rodape }: { titulo?: React.ReactNode; children: React.ReactNode; rodape?: React.ReactNode }) {
   return (
-    <div className="my-3 overflow-hidden rounded-[18px] border border-borda bg-white/65">
+    <div className="my-3 overflow-hidden rounded-[16px] border border-borda bg-texto/[0.025]">
       {titulo && <p className="px-4 pt-3 text-[12px] font-medium uppercase tracking-[0.06em] text-texto-3">{titulo}</p>}
       <div className="px-4 py-3">{children}</div>
       {rodape && <div className="border-t border-borda px-4 py-2 text-[12px] text-texto-3">{rodape}</div>}
@@ -189,7 +189,7 @@ export function Bloco({ bloco, aoPerguntar }: { bloco: SaidaBloco; aoPerguntar(q
               key={i}
               type="button"
               onClick={() => aoPerguntar(a.pergunta)}
-              className="rounded-full border border-borda-forte bg-white/60 px-3.5 py-1.5 text-[13px] text-texto transition-colors hover:bg-white"
+              className="rounded-full border border-borda-forte bg-white px-3.5 py-1.5 text-[13px] text-texto transition-colors hover:bg-texto/[0.04]"
             >
               {a.rotulo}
             </button>

@@ -152,7 +152,7 @@ function CartaoCenario({ s }: { s: Qualquer }) {
     );
   if (typeof s.cenario === "string") return <p className="my-2 text-[13px] text-texto-3">De volta ao rio automático.</p>;
   return (
-    <div className="my-3 flex items-center gap-3 rounded-[18px] border border-borda bg-white/65 px-4 py-3">
+    <div className="my-3 flex items-center gap-3 rounded-[16px] border border-borda bg-texto/[0.025] px-4 py-3">
       <span className="relative flex h-2.5 w-2.5" aria-hidden>
         <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#10B981] opacity-60" />
         <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#10B981]" />
