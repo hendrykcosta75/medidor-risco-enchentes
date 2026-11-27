@@ -4,12 +4,12 @@
   /* céu claro: cartões brancos sobre um céu que muda com a faixa */
   --color-canvas: #cfe6fd;
   --color-superficie: #ffffff;
-  --color-elevado: #f2f6fb;
+  --color-elevado: rgb(255 255 255 / 0.6);
   --color-borda: rgb(15 37 64 / 0.08);
   --color-borda-forte: rgb(15 37 64 / 0.14);
   --color-texto: #0f2540;
-  --color-texto-2: #4a6385;
-  --color-texto-3: #7c90ad;
+  --color-texto-2: #34496a;
+  --color-texto-3: #52678a;
   /* água */
   --color-agua-funda: #075985;
   --color-agua: #0ea5e9;
@@ -105,8 +105,11 @@ body {
 .card {
   position: relative;
   border-radius: 24px;
-  background: var(--color-superficie);
-  box-shadow: 0 1px 0 0 rgb(255 255 255 / 0.6) inset, 0 16px 40px -20px rgb(16 42 84 / 0.35);
+  /* vidro: o céu aparece desfocado através do cartão e muda junto com ele */
+  background: rgb(255 255 255 / 0.5);
+  -webkit-backdrop-filter: blur(28px) saturate(1.5);
+  backdrop-filter: blur(28px) saturate(1.5);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.55), 0 16px 40px -20px rgb(16 42 84 / 0.35);
   overflow: hidden;
 }
 

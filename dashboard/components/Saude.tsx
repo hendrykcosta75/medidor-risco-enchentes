@@ -18,7 +18,7 @@ function Botao({ children, onClick, ativo = false, titulo, submit = false }: { c
       title={titulo}
       aria-pressed={ativo || undefined}
       className={`h-9 whitespace-nowrap rounded-full px-4 text-[14px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agua 2xl:h-10 2xl:px-5 2xl:text-[15px] ${
-        ativo ? "bg-texto text-white" : "bg-elevado text-texto hover:bg-[#E3ECF7]"
+        ativo ? "bg-texto text-white" : "bg-elevado text-texto hover:bg-white/85"
       }`}
     >
       {children}
@@ -39,6 +39,31 @@ function Cabecalho({ titulo, detalhe, children }: { titulo: string; detalhe: str
 }
 
 // ---------- LEDs ----------
+
+/** LED de 5 mm de perfil: cúpula, aba na base e as duas pernas (a do ânodo,
+ *  mais comprida). Apagado fica na cor dele bem clara; aceso brilha. */
+function Led({ cor, aceso }: { cor: string; aceso: boolean }) {
+  return (
+    <svg viewBox="0 0 24 44" className="h-14 w-[30px] overflow-visible" role="img" aria-label={aceso ? "aceso" : "apagado"}>
+      {aceso && <circle cx="12" cy="11" r="13" fill={cor} opacity="0.28" style={{ filter: "blur(4px)" }} />}
+      {/* pernas */}
+      <path d="M9 24v14M15 24v18" stroke="#9AA6B8" strokeWidth="1.6" strokeLinecap="round" />
+      {/* corpo: cúpula e aba */}
+      <path
+        d="M4 22V11a8 8 0 0 1 16 0v11z"
+        fill={cor}
+        fillOpacity={aceso ? 1 : 0.35}
+        stroke={cor}
+        strokeOpacity={aceso ? 1 : 0.7}
+        strokeWidth="1"
+        style={{ transition: "fill-opacity 150ms, stroke-opacity 150ms" }}
+      />
+      <rect x="2.5" y="21.5" width="19" height="3" rx="1" fill={cor} fillOpacity={aceso ? 1 : 0.5} />
+      {/* reflexo da cúpula */}
+      <path d="M7.5 17V11.5a4.5 4.5 0 0 1 3-4.2" fill="none" stroke="#fff" strokeOpacity={aceso ? 0.75 : 0.6} strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  );
+}
 
 const NOMES_LED = ["verde", "verde", "amarelo", "laranja", "vermelho", "vermelho (pisca)"];
 
@@ -64,15 +89,7 @@ function CardLedsBase({ leds, sequencia, diag, enviar }: { leds: boolean[]; sequ
           const aceso = leds[i];
           return (
             <li key={pino} className="grid min-h-14 flex-1 grid-cols-[40px_1fr_48px_120px_96px] items-center gap-x-4 border-b border-borda">
-              {/* o LED em si: apagado fica na cor dele bem clara, aceso na cor cheia */}
-              <span
-                className="h-5 w-5 rounded-full transition-[background-color,box-shadow] duration-150"
-                style={{
-                  background: aceso ? cor : `${cor}26`,
-                  boxShadow: aceso ? `0 0 0 4px ${cor}33` : "inset 0 0 0 1px rgb(15 37 64 / 0.08)",
-                }}
-                aria-label={aceso ? "aceso" : "apagado"}
-              />
+              <Led cor={cor} aceso={aceso} />
               <span className="text-[15px] text-texto 2xl:text-[17px]">
                 LED {i + 1} <span className="text-texto-3">· {NOMES_LED[i]}</span>
               </span>
