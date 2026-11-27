@@ -297,7 +297,7 @@ body {
 .md-ia a { color: var(--color-texto); text-decoration: underline; text-underline-offset: 2px; text-decoration-color: rgb(15 37 64 / 0.3); }
 .md-ia :not(pre) > code { font-family: var(--font-mono); font-size: 0.88em; background: rgb(15 37 64 / 0.06); padding: 0.12em 0.4em; border-radius: 6px; color: var(--color-texto); }
 .md-ia pre { font-size: 13px; border-radius: 14px; }
-.md-ia blockquote { border-left: 3px solid rgb(15 37 64 / 0.15); padding-left: 0.9em; color: var(--color-texto-3); }
+.md-ia blockquote { background: rgb(15 37 64 / 0.04); border-radius: 12px; padding: 0.6em 0.9em; color: var(--color-texto-3); }
 .md-ia hr { border-color: rgb(15 37 64 / 0.1); margin: 1.2em 0; }
 .md-ia table { font-size: 13.5px; }
 .md-ia th { color: var(--color-texto); font-weight: 600; }
