@@ -104,6 +104,24 @@ Em http://localhost:3000/simulacao ficam sete cenários prontos para testar o pa
 
 Cada cartão mostra a prévia do índice e das faixas. **Tocar** pede ao bridge simulado (`npm run dev:mock`) que mande as linhas `DADOS` do cenário, uma por segundo, no lugar do rio automático; todo painel aberto recebe. No fim, o último estado fica parado até **Voltar ao rio automático**. As linhas saem de `bridge/firmware.mjs`, que repete o `loop()` do sketch (filtro do ultrassônico, arredondamentos, corte da chuva abaixo de 10%, índice = nível% + chuva% × 0,30 limitado a 100, limiares 0/20/40/60/75/90 e histerese de 3). Com o Arduino de verdade ligado, os cenários ficam desligados, para não misturar dados inventados com os reais.
 
+## Aba IA
+
+Em http://localhost:3000/ia fica um assistente que responde sobre o medidor em português. Ele usa ferramentas do próprio projeto:
+
+| Ferramenta | O que faz |
+|---|---|
+| `ler_leitura_atual` | nível, chuva, índice, faixa e há quanto tempo chegou |
+| `historico_recente` | as leituras dos últimos segundos, com mínimo, máximo, faixas e tendência |
+| `verificar_saude` | bridge respondendo, Arduino conectado ou simulado, linhas DADOS chegando, outro sketch gravado |
+| `listar_cenarios` e `tocar_cenario` | os cenários da aba Simulação; tocar só funciona com o bridge simulado |
+| `explicar_projeto` | trechos do README e do bloco CONFIGURACAO do sketch (fórmula, faixas, pinagem, configuração, serial, calibração) |
+
+Ele não abre a porta serial, não grava o Arduino, não mexe em arquivos e não roda comandos.
+
+**Chave:** o modelo roda pelo OpenRouter ou pela DeepSeek, com a chave de vocês. Copiem `.env.example` para `.env.local` (que não vai para o git), escolham `PROVEDOR_IA=openrouter` ou `deepseek`, preencham `OPENROUTER_API_KEY` ou `DEEPSEEK_API_KEY` e, se quiserem outro modelo, `MODELO_IA`. Reiniciem o `npm run dev:all`. A chave só é lida pela rota `/api/ia`, no servidor, e nunca vai para o navegador. Sem chave, a aba explica como configurar e oferece um modo de teste com respostas simuladas, que chama as ferramentas de verdade.
+
+Feita com o [Vercel AI SDK](https://ai-sdk.dev) (`ai`, `@ai-sdk/react`, `@ai-sdk/deepseek`, `@openrouter/ai-sdk-provider`).
+
 ## Organização
 
 - `lib/protocolo.ts`: parser e formato da linha `DADOS;...`.
@@ -115,6 +133,7 @@ Cada cartão mostra a prévia do índice e das faixas. **Tocar** pede ao bridge 
 - `lib/hardware/`: comandos e parser das linhas do `teste_hardware`, a interface `FonteHardware`, a `HardwareWebSocket` (bridge) e o simulador.
 - `hooks/useHardware.ts`: transforma as linhas do sketch no estado da aba Saúde e expõe `enviar(comando)`.
 - `lib/circuito.ts` e `esquema/`: ligações do circuito e a fonte da figura 3D.
+- `lib/ia/` e `app/api/ia/`: o agente da aba IA (ferramentas, provedores, modelo de teste) e a rota que conversa com o modelo.
 - `hooks/useCenarios.ts`: aba Simulação; toca os cenários e acompanha as linhas `DADOS`.
 - `components/`: céu de fundo, título com água, cards do rio, do risco e da chuva, alertas, tela de abertura, controle de demo e os cards da aba Saúde.
 - `public/icones/`: ícones 3D do Fluent Emoji (Microsoft, MIT); veja `public/icones/LICENCAS.md`.
