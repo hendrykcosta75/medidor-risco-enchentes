@@ -164,8 +164,8 @@ function ChuvaCanvas({ chuvaPct }: { chuvaPct: number }) {
       ref={canvasRef}
       className="absolute inset-0 h-full w-full"
       style={{
-        maskImage: "linear-gradient(to bottom, transparent 0%, #000 20%)",
-        WebkitMaskImage: "linear-gradient(to bottom, transparent 0%, #000 20%)",
+        maskImage: "linear-gradient(to bottom, rgb(0 0 0 / 0.35) 0%, #000 30%)",
+        WebkitMaskImage: "linear-gradient(to bottom, rgb(0 0 0 / 0.35) 0%, #000 30%)",
       }}
       aria-hidden
     />
@@ -176,8 +176,12 @@ function CardChuvaBase({ chuvaPct }: { chuvaPct: number }) {
   const nome = nomeChuva(chuvaPct);
   const parcela = parcelaChuva(chuvaPct);
   return (
-    <section className="card flex h-full flex-col p-6 2xl:p-8" aria-label="Chuva">
-      <header className="leitura">
+    <section className="card h-full p-6 2xl:p-8" aria-label="Chuva">
+      {/* a chuva cai no card inteiro, por trás do texto */}
+      <div className="leitura absolute inset-0">
+        <ChuvaCanvas chuvaPct={chuvaPct} />
+      </div>
+      <header className="leitura relative">
         <h2 className="rotulo">Chuva</h2>
         <p className="valor mt-3">
           {chuvaPct}
@@ -187,11 +191,6 @@ function CardChuvaBase({ chuvaPct }: { chuvaPct: number }) {
           <span className="text-texto-2">{nome}</span> · {parcela > 0 ? `soma ${parcela} pontos ao risco` : "não soma ao risco"}
         </p>
       </header>
-
-      {/* janela da chuva, do mesmo tamanho do tanque do rio */}
-      <div className="leitura relative mt-6 min-h-0 flex-1 overflow-hidden rounded-lg border border-borda bg-white/[0.02] 2xl:mt-8">
-        <ChuvaCanvas chuvaPct={chuvaPct} />
-      </div>
     </section>
   );
 }
