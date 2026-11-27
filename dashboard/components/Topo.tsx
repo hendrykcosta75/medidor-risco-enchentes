@@ -2,6 +2,7 @@
 
 import { memo, useEffect, useState } from "react";
 import Link from "next/link";
+import { BotaoEmail } from "./BotaoEmail";
 import { TituloAgua } from "./TituloAgua";
 import { useModoSimulado } from "@/hooks/useModoSimulado";
 
@@ -61,15 +62,13 @@ function TopoBase({ nivelPct, ultimaAtualizacao, fonte, aba, som, aoAlternarSom 
       </nav>
 
       <div className="flex shrink-0 items-center gap-4">
-        <p className="flex items-center gap-2 whitespace-nowrap text-[13px] text-white/85 2xl:text-[15px]">
+        {/* de onde vêm os dados fica na dica; no lugar do selo, o botão dos alertas por email */}
+        <p className="whitespace-nowrap text-[13px] text-white/85 2xl:text-[15px]" title={fonte}>
           <span className="tabular">
             <HaQuanto desde={ultimaAtualizacao} />
           </span>
-          <span className="hidden items-center gap-2 xl:flex">
-            <span aria-hidden>·</span>
-            <span>{fonte}</span>
-          </span>
         </p>
+        <BotaoEmail />
         {aoAlternarSom && (
           <button
             type="button"

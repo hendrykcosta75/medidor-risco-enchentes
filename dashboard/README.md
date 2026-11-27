@@ -125,11 +125,24 @@ As respostas são markdown (renderizado pelo [Streamdown](https://streamdown.ai)
 
 Feita com o [Vercel AI SDK](https://ai-sdk.dev) (`ai`, `@ai-sdk/react`, `@ai-sdk/deepseek`, `@openrouter/ai-sdk-provider`).
 
+## Alertas por email
+
+O ícone de email no topo, no lugar do selo "bridge simulado", mostra quantos endereços recebem os alertas. Clicando, abre a lista para adicionar e remover endereços, o interruptor **Disparar com dados simulados** e o botão **Enviar email de teste**. A lista fica em `data/emails.json`, que o bridge cria vazio se não existir e que não vai para o git (são emails pessoais). Endereços com formato inválido ou repetidos são recusados.
+
+Quem envia é o bridge (`bridge/alertas.mjs`), que vê toda linha `DADOS` mesmo com o painel fechado:
+
+- um email ao subir para a faixa 5 (perigo) e outro ao entrar na 6 (transbordo);
+- a mesma faixa só repete depois de 10 minutos;
+- um email de "voltou ao normal" quando o rio cai para a faixa 2 ou menos depois de um alerta;
+- com o bridge simulado (`MOCK=1`), nada sai sozinho, a não ser que o interruptor esteja ligado (para a demonstração).
+
+O email é em português, com HTML no estilo do painel (o céu, a logo do título e o índice grande na cor da faixa) e versão em texto. Ele vai pelo SMTP `100.86.104.12:25` (pela Tailscale), com o remetente `alerta@medidor.entelechy.com.br`. Os nomes das variáveis estão no `.env.example`, e `EMAIL_TRANSPORTE=json` não envia nada, só registra no terminal. Se o SMTP falhar, o erro aparece no painel de email e o bridge continua.
+
 ## Organização
 
 - `lib/protocolo.ts`: parser e formato da linha `DADOS;...`.
 - `lib/faixas.ts`: faixas, cores, nomes da chuva e a mesma histerese do sketch.
-- `bridge/`: `index.mjs` (serial ↔ WebSocket, procura a porta e reconecta), `mock.mjs` (Arduino de mentira para `MOCK=1` e `MOCK=teste`), `firmware.mjs` (o `loop()` do sketch em JavaScript) e `cenarios.mjs` (os cenários da aba Simulação).
+- `bridge/`: `index.mjs` (serial ↔ WebSocket, procura a porta e reconecta), `mock.mjs` (Arduino de mentira para `MOCK=1` e `MOCK=teste`), `firmware.mjs` (o `loop()` do sketch em JavaScript), `cenarios.mjs` (os cenários da aba Simulação) e `alertas.mjs` (os alertas por email).
 - `lib/bridge/cliente.ts`: conexão do navegador com o bridge, com reconexão.
 - `lib/fontes/`: a interface `FonteSensor`, a `FonteWebSocket` (bridge) e a `FonteSimulada`.
 - `hooks/useSensorStream.ts`: devolve `{ leitura, status, ultimaAtualizacao }`, com status `conectando`, `ao vivo`, `sem dados` ou `desconectado`.
