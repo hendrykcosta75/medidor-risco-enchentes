@@ -321,7 +321,6 @@ const hora = (t: number) => new Date(t).toLocaleTimeString("pt-BR", { hour12: fa
 
 function MonitorSerialBase({ log, enviar }: { log: LinhaLog[]; enviar: Enviar }) {
   const listaRef = useRef<HTMLDivElement>(null);
-  const [texto, setTexto] = useState("");
   const [seguir, setSeguir] = useState(true);
 
   useEffect(() => {
@@ -361,28 +360,6 @@ function MonitorSerialBase({ log, enviar }: { log: LinhaLog[]; enviar: Enviar })
           </div>
         ))}
       </div>
-
-      <form
-        className="mt-3 flex gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!texto.trim()) return;
-          enviar(texto.trim());
-          setTexto("");
-        }}
-      >
-        <input
-          value={texto}
-          onChange={(e) => setTexto(e.target.value)}
-          placeholder="Comando (1–6, l, a, d, u, b, r, h)"
-          maxLength={8}
-          className="h-9 min-w-0 flex-1 rounded-full bg-elevado px-4 font-mono text-[13px] text-texto placeholder:text-texto-3 focus:outline-none focus:ring-2 focus:ring-agua 2xl:h-10"
-          aria-label="Comando para o Arduino"
-        />
-        <Botao submit titulo="Enter também envia">
-          Enviar
-        </Botao>
-      </form>
     </section>
   );
 }
