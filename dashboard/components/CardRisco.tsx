@@ -41,10 +41,10 @@ function CardRiscoBase({ indice, faixa, nivelPct, chuvaPct }: Props) {
         style={{ background: `radial-gradient(closest-side, color-mix(in srgb, ${info.cor} 18%, transparent), transparent)` }}
         aria-hidden
       />
-      <section className="card-vidro flex h-full flex-col items-center px-10 py-10" aria-label="Risco de enchente">
+      <section className="card-vidro flex h-full flex-col items-center p-[clamp(18px,2.1vw,40px)]" aria-label="Risco de enchente">
         <h2 className="rotulo self-start">Risco de enchente</h2>
 
-        <div className="leitura relative my-auto aspect-square w-full max-w-[min(100%,62vh)]">
+        <div className="leitura relative my-auto aspect-square w-full max-w-[min(100%,62vh)] [container-type:inline-size]">
           <svg viewBox="0 0 400 400" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden>
             {ARCOS.map((d, i) => {
               const f = (i + 1) as Faixa;
@@ -93,7 +93,7 @@ function CardRiscoBase({ indice, faixa, nivelPct, chuvaPct }: Props) {
               className="font-display tabular leading-none"
               style={{
                 fontWeight: 800,
-                fontSize: "clamp(96px, 8.5vw, 160px)",
+                fontSize: "min(160px, 27cqw)",
                 letterSpacing: "-0.04em",
                 color: info.cor,
                 transition: "color 400ms cubic-bezier(0.16,1,0.3,1)",
@@ -105,9 +105,9 @@ function CardRiscoBase({ indice, faixa, nivelPct, chuvaPct }: Props) {
               <span className="text-[0.38em] tracking-normal">%</span>
             </p>
             <p
-              className="mt-5 font-semibold uppercase"
+              className="mt-[3cqw] font-semibold uppercase"
               style={{
-                fontSize: "clamp(20px, 1.46vw, 28px)",
+                fontSize: "clamp(11px, 4.6cqw, 28px)",
                 letterSpacing: "0.14em",
                 color: info.cor,
                 transition: "color 400ms cubic-bezier(0.16,1,0.3,1)",
@@ -115,7 +115,7 @@ function CardRiscoBase({ indice, faixa, nivelPct, chuvaPct }: Props) {
             >
               {info.nome}
             </p>
-            <p className="mt-4 text-[clamp(15px,0.95vw,18px)] text-texto-2">
+            <p className="mt-[2.5cqw] text-[clamp(11px,3cqw,18px)] text-texto-2">
               nível <span className="font-mono tabular text-texto">{nivelPct}</span> + chuva{" "}
               <span className="font-mono tabular text-texto">{parcelaChuva(chuvaPct)}</span>
             </p>

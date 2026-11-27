@@ -39,13 +39,13 @@ function CardRioBase({ nivelCm, nivelPct, volumeL }: Props) {
 
   return (
     <section className="card-vidro flex h-full flex-col" aria-label="Nível do rio">
-      <header className="leitura relative z-10 px-10 pt-10">
+      <header className="leitura relative z-10 px-[clamp(18px,2.1vw,40px)] pt-[clamp(18px,2.1vw,40px)]">
         <h2 className="rotulo">Nível do rio</h2>
         <p className="valor mt-4 text-agua">
           {fmt1(nivelCm)}
           <span className="ml-2 text-[0.5em] text-texto-2">cm</span>
         </p>
-        <p className="mt-3 text-[clamp(15px,0.95vw,18px)] text-texto-2">
+        <p className="mt-3 text-[clamp(12px,0.95vw,18px)] text-texto-2">
           <span className="font-mono tabular">{fmt2(volumeL)} L</span> no reservatório ·{" "}
           <span className="font-mono tabular">{nivelPct}%</span> da altura
         </p>
@@ -101,10 +101,10 @@ function CardRioBase({ nivelCm, nivelPct, volumeL }: Props) {
           style={{ bottom: `${TOPO_100 * 100}%` }}
           aria-hidden
         >
-          <span className="ml-10 mr-40 h-0 flex-1 border-t border-dashed border-[#FDA4AF]/60" />
+          <span className="ml-[clamp(18px,2.1vw,40px)] mr-40 h-0 flex-1 border-t border-dashed border-[#FDA4AF]/60" />
         </div>
         <span
-          className="meta pointer-events-none absolute left-10 !text-[#FDA4AF]"
+          className="meta pointer-events-none absolute left-[clamp(18px,2.1vw,40px)] !text-[#FDA4AF]"
           style={{ bottom: `calc(${TOPO_100 * 100}% + 8px)` }}
         >
           transbordo

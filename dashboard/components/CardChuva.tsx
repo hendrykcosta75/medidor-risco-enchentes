@@ -186,7 +186,7 @@ function CardChuvaBase({ chuvaPct }: { chuvaPct: number }) {
         style={{ background: "linear-gradient(transparent, rgb(11 22 40 / 0.85))" }}
         aria-hidden
       />
-      <div className="relative flex h-full flex-col justify-between p-10">
+      <div className="relative flex h-full flex-col justify-between p-[clamp(18px,2.1vw,40px)]">
         <div className="flex items-start justify-between">
           <h2 className="rotulo">Chuva</h2>
           <p className="valor leitura text-chuva">
@@ -195,10 +195,10 @@ function CardChuvaBase({ chuvaPct }: { chuvaPct: number }) {
           </p>
         </div>
         <div className="leitura">
-          <p className="font-semibold leading-[1.05] text-texto" style={{ fontSize: "clamp(32px, 2.5vw, 48px)", letterSpacing: "-0.01em" }}>
+          <p className="font-semibold leading-[1.05] text-texto" style={{ fontSize: "clamp(20px, 2.5vw, 48px)", letterSpacing: "-0.01em" }}>
             {nome}
           </p>
-          <p className="mt-3 text-[clamp(15px,0.95vw,18px)] text-texto-2">
+          <p className="mt-3 text-[clamp(12px,0.95vw,18px)] text-texto-2">
             {parcela > 0 ? (
               <>
                 soma <span className="font-mono tabular text-texto">{parcela}</span> pontos ao risco

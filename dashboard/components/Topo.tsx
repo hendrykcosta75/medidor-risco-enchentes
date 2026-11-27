@@ -37,12 +37,14 @@ function TopoBase({ nivelPct, status, ultimaAtualizacao, fonte, som, aoAlternarS
   return (
     <header className="flex items-center justify-between gap-8">
       <h1 className="sr-only">Medidor de enchente</h1>
-      <TituloAgua modo="nivel" nivelPct={nivelPct} fonte="clamp(40px, 3.33vw, 64px)" className="shrink-0" />
-      <div className="flex min-w-0 flex-1 justify-center">{aviso}</div>
+      <div className="min-w-0 flex-[0_1_auto]">
+        <TituloAgua modo="nivel" nivelPct={nivelPct} fonte="clamp(20px, 3.33vw, 64px)" />
+      </div>
+      <div className="flex flex-1 justify-center">{aviso}</div>
 
-      <div className="flex items-center gap-6">
+      <div className="flex shrink-0 items-center gap-[clamp(10px,1.25vw,24px)]">
         <div className="text-right">
-          <p className="flex items-center justify-end gap-2.5 text-[clamp(14px,0.85vw,16px)] font-semibold text-texto">
+          <p className="flex items-center justify-end gap-2.5 whitespace-nowrap text-[clamp(13px,0.85vw,16px)] font-semibold text-texto">
             <span className="relative flex h-2.5 w-2.5" aria-hidden>
               {vivo && <span className="absolute inset-0 animate-ping rounded-full bg-agua opacity-60 motion-reduce:hidden" />}
               <span
@@ -53,7 +55,7 @@ function TopoBase({ nivelPct, status, ultimaAtualizacao, fonte, som, aoAlternarS
             </span>
             {ROTULO_STATUS[status]}
           </p>
-          <p className="meta mt-1">
+          <p className="meta mt-1 whitespace-nowrap">
             <HaQuanto desde={ultimaAtualizacao} /> · {fonte}
           </p>
         </div>

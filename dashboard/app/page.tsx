@@ -33,7 +33,7 @@ export default function Painel() {
   return (
     <>
       <main
-        className="flex h-screen flex-col gap-6 p-12 pt-10"
+        className="flex h-screen flex-col gap-[clamp(12px,1.25vw,24px)] p-[clamp(16px,2.5vw,48px)] pt-[clamp(14px,2.1vw,40px)]"
         style={{ ["--faixa" as string]: cor }}
         data-sem-dados={semDados}
         data-borda-alerta={faixaVisivel !== null && faixaVisivel >= 5}
@@ -48,7 +48,7 @@ export default function Painel() {
           aviso={<Aviso faixa={faixaVisivel} indice={l.indice} />}
         />
 
-        <div className="relative grid min-h-0 flex-1 grid-cols-[1fr_1.3fr_1fr] gap-6">
+        <div className="relative grid min-h-0 flex-1 grid-cols-[1fr_1.3fr_1fr] gap-[clamp(10px,1.25vw,24px)]">
           <CardRio nivelCm={l.nivelCm} nivelPct={l.nivelPct} volumeL={l.volumeL} />
           <CardRisco indice={l.indice} faixa={l.faixa} nivelPct={l.nivelPct} chuvaPct={l.chuvaPct} />
           <CardChuva chuvaPct={l.chuvaPct} />

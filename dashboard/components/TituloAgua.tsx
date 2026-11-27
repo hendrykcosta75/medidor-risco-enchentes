@@ -75,7 +75,8 @@ function TituloAguaBase({ nivelPct = 0, modo, fonte, className }: Props) {
   return (
     <svg
       viewBox={vb}
-      style={{ height: `calc(${fonte} * ${(altura / 100).toFixed(3)})`, width: "auto", display: "block", overflow: "visible" }}
+      preserveAspectRatio="xMinYMid meet"
+      style={{ height: `calc(${fonte} * ${(altura / 100).toFixed(3)})`, width: "auto", maxWidth: "100%", display: "block", overflow: "visible" }}
       className={className}
       role="img"
       aria-label={modo === "loop" ? "Medidor de enchente, carregando" : `Medidor de enchente, nível ${Math.round(nivelPct)}%`}

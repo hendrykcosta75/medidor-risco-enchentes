@@ -37,7 +37,7 @@ export function Carregamento({ pronto, mensagem }: { pronto: boolean; mensagem: 
       style={{ background: "radial-gradient(1200px 600px at 50% 110%, #0B2A4A 0%, #050A14 60%) #050A14" }}
       aria-busy={fase === "loop"}
     >
-      <TituloAgua modo={fase === "loop" ? "loop" : "cheio"} fonte="clamp(56px, 5vw, 96px)" />
+      <TituloAgua modo={fase === "loop" ? "loop" : "cheio"} fonte="clamp(28px, 5vw, 96px)" />
       <p
         className={`meta mt-10 text-center transition-opacity duration-300 ${fase === "loop" ? "opacity-100" : "opacity-0"}`}
         role="status"
