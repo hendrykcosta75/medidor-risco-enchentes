@@ -80,7 +80,7 @@ Só com `?simulada` na URL. O botão `demo`, no canto de baixo à direita, abre 
 
 Em http://localhost:3000/saude ficam os testes da montagem: acender cada LED, a sequência D7 → D2, acender e apagar todos, o diagnóstico elétrico dos LEDs, o bipe do buzzer, a distância do HC-SR04 com o gráfico dos últimos 60 s, o diagnóstico da fiação do TRIG e do ECHO, a leitura bruta do sensor de chuva com os pontos de calibração e um monitor serial para mandar comandos à mão.
 
-Cada controle manda pelo bridge o mesmo comando de um caractere do Monitor Serial (`1`–`6`, `l`, `a`, `d`, `b`, `r`, `u`, `h`), então o Uno precisa estar com o sketch `teste_hardware` gravado. O interruptor de cada LED liga com `1`–`6` (o sketch acende só aquele LED) e desliga com `aa` (acende e apaga todos), porque o sketch não tem um comando para apagar um LED só. Se chegarem linhas `DADOS`, a aba avisa que o Uno está com o `medidor_enchentes`. Com `/saude?simulada` quem responde é um simulador no navegador (`lib/hardware/simulado.ts`).
+Cada controle manda pelo bridge o mesmo comando de um caractere do Monitor Serial (`1`–`6`, `l`, `a`, `d`, `b`, `r`, `u`, `h`), então o Uno precisa estar com o sketch `teste_hardware` gravado. O interruptor de cada LED liga com `1`–`6` (o sketch acende só aquele LED) e desliga com `aa` (acende e apaga todos), porque o sketch não tem um comando para apagar um LED só. Com `/saude?simulada` quem responde é um simulador no navegador (`lib/hardware/simulado.ts`).
 
 ## Aba Esquema
 
