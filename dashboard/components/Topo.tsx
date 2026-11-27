@@ -20,7 +20,7 @@ interface Props {
   nivelPct: number;
   ultimaAtualizacao: number | null;
   fonte: string;
-  aba: "painel" | "saude" | "esquema" | "simulacao";
+  aba: "painel" | "saude" | "esquema" | "simulacao" | "ia";
   /** botão de som do alarme; só no painel */
   som?: boolean;
   aoAlternarSom?: () => void;
@@ -31,6 +31,7 @@ const ABAS = [
   { id: "saude", rotulo: "Saúde", href: "/saude" },
   { id: "esquema", rotulo: "Esquema", href: "/esquema" },
   { id: "simulacao", rotulo: "Simulação", href: "/simulacao" },
+  { id: "ia", rotulo: "IA", href: "/ia" },
 ] as const;
 
 function TopoBase({ nivelPct, ultimaAtualizacao, fonte, aba, som, aoAlternarSom }: Props) {
