@@ -1,0 +1,268 @@
+@import "tailwindcss";
+
+@theme static {
+  /* céu claro: cartões brancos sobre um céu que muda com a faixa */
+  --color-canvas: #cfe6fd;
+  --color-superficie: #ffffff;
+  --color-elevado: rgb(255 255 255 / 0.6);
+  --color-borda: rgb(15 37 64 / 0.08);
+  --color-borda-forte: rgb(15 37 64 / 0.14);
+  --color-texto: #0f2540;
+  --color-texto-2: #34496a;
+  --color-texto-3: #52678a;
+  /* água */
+  --color-agua-funda: #075985;
+  --color-agua: #0ea5e9;
+  --color-crista: #7dd3fc;
+  --color-espuma: #e0f2fe;
+
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-display: var(--font-unbounded), var(--font-geist), sans-serif;
+
+  --ease-agua: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:root {
+  color-scheme: light;
+}
+
+html {
+  background: var(--color-canvas);
+}
+html,
+body {
+  height: 100%;
+  color: var(--color-texto);
+  font-family: var(--font-sans);
+}
+
+body {
+  overflow: hidden;
+}
+
+/* ---------- céu: três climas empilhados, a faixa escolhe qual aparece ---------- */
+.ceu-limpo {
+  background: linear-gradient(180deg, #2f86e8 0%, #5aa7f2 38%, #a9d2fb 75%, #dcefff 100%);
+}
+.ceu-nublado {
+  background: linear-gradient(180deg, #5f7fa6 0%, #8aa3c2 40%, #bccbdd 78%, #e2e9f1 100%);
+}
+.ceu-tempestade {
+  background: linear-gradient(180deg, #27324a 0%, #46546f 42%, #7a879e 80%, #a9b3c4 100%);
+}
+.nuvem {
+  position: absolute;
+  background: url("/icones/cloud.png") center / contain no-repeat;
+  animation: nuvem-x linear infinite;
+  will-change: transform;
+}
+@keyframes nuvem-x {
+  from {
+    transform: translateX(-30vw);
+  }
+  to {
+    transform: translateX(130vw);
+  }
+}
+.entrando-icone {
+  animation: entra-icone 500ms var(--ease-agua) both;
+}
+.saindo-icone {
+  animation: sai-icone 300ms ease-in both;
+}
+@keyframes entra-icone {
+  from {
+    opacity: 0;
+    transform: scale(0.85) translateY(8px);
+  }
+}
+@keyframes sai-icone {
+  to {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+/* ícone 3D flutuando devagar */
+.flutua {
+  animation: flutua 6s ease-in-out infinite;
+}
+@keyframes flutua {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- cards ---------- */
+.card {
+  position: relative;
+  border-radius: 24px;
+  /* vidro: o céu aparece desfocado através do cartão e muda junto com ele */
+  background: rgb(255 255 255 / 0.5);
+  -webkit-backdrop-filter: blur(28px) saturate(1.5);
+  backdrop-filter: blur(28px) saturate(1.5);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.55), 0 16px 40px -20px rgb(16 42 84 / 0.35);
+  overflow: hidden;
+}
+
+/* rótulo de card: sentence case, discreto */
+.rotulo {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-texto-2);
+}
+@media (min-width: 1536px) {
+  .rotulo {
+    font-size: 16px;
+  }
+}
+
+/* valor principal de card */
+.valor {
+  font-weight: 500;
+  font-size: 40px;
+  line-height: 1;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-texto);
+}
+@media (min-width: 1536px) {
+  .valor {
+    font-size: 64px;
+  }
+}
+
+.meta {
+  font-size: 13px;
+  color: var(--color-texto-3);
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 1536px) {
+  .meta {
+    font-size: 15px;
+  }
+}
+
+/* sem dados há mais de 5 s: leituras escurecem */
+[data-sem-dados="true"] .leitura {
+  opacity: 0.3;
+  filter: saturate(0);
+}
+.leitura {
+  transition: opacity 600ms var(--ease-agua), filter 600ms var(--ease-agua);
+}
+
+/* ---------- ondas do card do rio (técnica coiger) ---------- */
+.onda {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% - 1px);
+  height: 28px;
+  background-repeat: repeat-x;
+  background-size: 240px 28px;
+  animation: onda-x linear infinite;
+}
+@keyframes onda-x {
+  to {
+    background-position-x: 240px;
+  }
+}
+.onda-1 {
+  animation-duration: 6s;
+}
+.onda-2 {
+  animation-duration: 7s;
+  animation-direction: reverse;
+  background-size: 300px 32px;
+  height: 32px;
+}
+.onda-3 {
+  animation-duration: 11s;
+  background-size: 420px 36px;
+  height: 36px;
+}
+
+/* ---------- título com água (técnica Lucas Bebber) ---------- */
+@keyframes rolar-onda {
+  to {
+    transform: translateX(-200px);
+  }
+}
+.onda-titulo {
+  animation: rolar-onda 1.4s linear infinite;
+}
+@keyframes rolar-onda-lenta {
+  to {
+    transform: translateX(320px);
+  }
+}
+.onda-titulo-lenta {
+  animation: rolar-onda-lenta 2.3s linear infinite;
+}
+@keyframes encher-loop {
+  0%,
+  100% {
+    transform: translateY(var(--vazio));
+  }
+  55%,
+  75% {
+    transform: translateY(var(--cheio));
+  }
+}
+.encher-loop {
+  animation: encher-loop 4.2s cubic-bezier(0.45, 0, 0.3, 1) infinite;
+}
+
+/* ---------- alertas ---------- */
+@keyframes pisca-led {
+  0%,
+  49.9% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0.25;
+  }
+}
+.vinheta-transbordo {
+  background: radial-gradient(ellipse at center, transparent 55%, rgb(220 38 38 / 0.28) 100%);
+  animation: pisca-led 600ms steps(1, end) infinite; /* 300 ms aceso, 300 ms apagado, como o LED */
+}
+.pisca-led {
+  animation: pisca-led 600ms steps(1, end) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .onda,
+  .nuvem,
+  .flutua,
+  .entrando-icone,
+  .saindo-icone,
+  .onda-titulo,
+  .onda-titulo-lenta {
+    animation: none !important;
+  }
+  .encher-loop {
+    animation: none !important;
+    transform: translateY(var(--cheio));
+  }
+  .saindo-icone {
+    display: none;
+  }
+  .vinheta-transbordo,
+  .pisca-led {
+    animation: none !important;
+  }
+  * {
+    transition-duration: 1ms !important;
+  }
+}
