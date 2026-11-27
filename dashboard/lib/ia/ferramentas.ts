@@ -155,6 +155,7 @@ export const ferramentas = {
         estado: r.cenario?.estado ?? null,
         cenario: c ? { id: c.id, titulo: c.titulo, duracao_s: rodarCenario(c).length } : "rio automático",
         dica: "Acompanhem no Painel ou na aba Simulação.",
+        fim: id === "automatico" ? null : "No fim, o último estado fica parado (o rio automático não volta sozinho); para voltar, toque o id 'automatico'.",
       };
     },
   }),
