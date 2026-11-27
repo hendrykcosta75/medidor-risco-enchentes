@@ -19,8 +19,9 @@ const ONDA_FUNDO = onda("#075985", 1, 420, 36);
 const ONDA_MEIO = onda("#7DD3FC", 0.35, 300, 32);
 const ONDA_FRENTE = onda("#38BDF8", 1, 240, 28, true);
 
-// 20 cm (100%) fica a 88% da altura do tanque; sobra um respiro acima.
-const TOPO_100 = 0.88;
+// 20 cm (100%) fica a 80% da altura do card: o cabeçalho fica acima do
+// transbordo e continua legível com o reservatório cheio.
+const TOPO_100 = 0.8;
 const MARCAS_CM = [0, 5, 10, 15, 20];
 const pos = (cm: number) => (cm / CONFIG.alturaMaximaCm) * TOPO_100 * 100;
 
@@ -38,8 +39,36 @@ function CardRioBase({ nivelCm, nivelPct, volumeL }: Props) {
   });
 
   return (
-    <section className="card flex h-full flex-col p-6 2xl:p-8" aria-label="Nível do rio">
-      <header className="leitura">
+    <section className="card h-full" aria-label="Nível do rio">
+      {/* o card é o reservatório: a água sobe da base até nivel_pct */}
+      <div ref={aguaRef} className="leitura absolute inset-x-0 bottom-0">
+        <div className="onda onda-3" style={{ backgroundImage: ONDA_FUNDO, bottom: "calc(100% + 4px)" }} />
+        <div className="onda onda-2" style={{ backgroundImage: ONDA_MEIO, bottom: "calc(100% + 2px)" }} />
+        <div className="onda onda-1" style={{ backgroundImage: ONDA_FRENTE }} />
+        <div className="absolute inset-0" style={{ background: "linear-gradient(#38BDF8, #0284C7 30%, #075985)" }} />
+      </div>
+
+      {/* régua: linhas de grade no card inteiro e a marca em cm à direita */}
+      <div className="pointer-events-none absolute inset-0" aria-hidden>
+        {MARCAS_CM.slice(1, -1).map((cm) => (
+          <div key={cm} className="absolute inset-x-0 h-px bg-white/[0.10]" style={{ bottom: `${pos(cm)}%` }} />
+        ))}
+        <div className="absolute inset-x-0 border-t border-dashed border-[#EF4444]/70" style={{ bottom: `${pos(CONFIG.alturaMaximaCm)}%` }} />
+        {MARCAS_CM.slice(1).map((cm) => {
+          const transbordo = cm === CONFIG.alturaMaximaCm;
+          return (
+            <span
+              key={cm}
+              className={`absolute right-6 font-mono text-[12px] tabular 2xl:right-8 2xl:text-[13px] ${transbordo ? "text-[#F87171]" : "text-texto/80"}`}
+              style={{ bottom: `calc(${pos(cm)}% + 6px)`, textShadow: "0 1px 2px rgb(5 10 20 / 0.6)" }}
+            >
+              {transbordo ? "Transbordo · 20 cm" : `${cm} cm`}
+            </span>
+          );
+        })}
+      </div>
+
+      <header className="leitura relative p-6 2xl:p-8">
         <h2 className="rotulo">Nível do rio</h2>
         <p className="valor mt-3">
           {fmt1(nivelCm)}
@@ -49,43 +78,6 @@ function CardRioBase({ nivelCm, nivelPct, volumeL }: Props) {
           {fmt2(volumeL)} L no reservatório · {nivelPct}% da altura
         </p>
       </header>
-
-      {/* tanque à esquerda, eixo em cm à direita */}
-      <div className="mt-6 grid min-h-0 flex-1 grid-cols-[1fr_48px] gap-3 2xl:mt-8">
-        <div className="relative overflow-hidden rounded-lg border border-borda bg-white/[0.02]">
-          <div ref={aguaRef} className="leitura absolute inset-x-0 bottom-0">
-            <div className="onda onda-3" style={{ backgroundImage: ONDA_FUNDO, bottom: "calc(100% + 4px)" }} />
-            <div className="onda onda-2" style={{ backgroundImage: ONDA_MEIO, bottom: "calc(100% + 2px)" }} />
-            <div className="onda onda-1" style={{ backgroundImage: ONDA_FRENTE }} />
-            <div className="absolute inset-0" style={{ background: "linear-gradient(#38BDF8, #0284C7 35%, #075985)" }} />
-          </div>
-
-          {/* linhas de grade por cima da água */}
-          {MARCAS_CM.slice(1, -1).map((cm) => (
-            <div key={cm} className="pointer-events-none absolute inset-x-0 h-px bg-white/[0.08]" style={{ bottom: `${pos(cm)}%` }} aria-hidden />
-          ))}
-          <div
-            className="pointer-events-none absolute inset-x-0 border-t border-dashed border-[#EF4444]/70"
-            style={{ bottom: `${pos(CONFIG.alturaMaximaCm)}%` }}
-            aria-hidden
-          />
-          <span className="meta pointer-events-none absolute left-3 !text-[#F87171]" style={{ bottom: `calc(${pos(CONFIG.alturaMaximaCm)}% + 6px)` }}>
-            Transbordo
-          </span>
-        </div>
-
-        <div className="relative" aria-hidden>
-          {MARCAS_CM.map((cm) => (
-            <span
-              key={cm}
-              className={`absolute left-0 whitespace-nowrap font-mono text-[12px] tabular 2xl:text-[13px] ${cm === CONFIG.alturaMaximaCm ? "text-[#F87171]" : "text-texto-3"}`}
-              style={{ bottom: `${pos(cm)}%`, transform: cm === 0 ? "none" : "translateY(50%)" }}
-            >
-              {cm} cm
-            </span>
-          ))}
-        </div>
-      </div>
     </section>
   );
 }
