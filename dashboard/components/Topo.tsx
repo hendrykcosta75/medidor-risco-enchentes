@@ -2,22 +2,6 @@
 
 import { memo, useEffect, useState, type ReactNode } from "react";
 import { TituloAgua } from "./TituloAgua";
-import type { StatusSensor } from "@/hooks/useSensorStream";
-
-const ROTULO_STATUS: Record<StatusSensor, string> = {
-  conectando: "Conectando",
-  "ao vivo": "Ao vivo",
-  "sem dados": "Sem dados",
-  desconectado: "Desconectado",
-};
-
-// ponto de 6 px: verde só quando os dados estão chegando
-const COR_STATUS: Record<StatusSensor, string> = {
-  conectando: "bg-texto-3",
-  "ao vivo": "bg-[#22C55E]",
-  "sem dados": "bg-[#F59E0B]",
-  desconectado: "bg-[#EF4444]",
-};
 
 function HaQuanto({ desde }: { desde: number | null }) {
   const [agora, setAgora] = useState(() => Date.now());
@@ -32,7 +16,6 @@ function HaQuanto({ desde }: { desde: number | null }) {
 
 interface Props {
   nivelPct: number;
-  status: StatusSensor;
   ultimaAtualizacao: number | null;
   fonte: string;
   som: boolean;
@@ -40,7 +23,7 @@ interface Props {
   aviso?: ReactNode;
 }
 
-function TopoBase({ nivelPct, status, ultimaAtualizacao, fonte, som, aoAlternarSom, aviso }: Props) {
+function TopoBase({ nivelPct, ultimaAtualizacao, fonte, som, aoAlternarSom, aviso }: Props) {
   return (
     <header className="flex h-12 items-center gap-6 2xl:h-16">
       <h1 className="sr-only">Medidor de enchente</h1>
@@ -51,13 +34,10 @@ function TopoBase({ nivelPct, status, ultimaAtualizacao, fonte, som, aoAlternarS
 
       <div className="flex shrink-0 items-center gap-4">
         <p className="meta flex items-center gap-2 whitespace-nowrap">
-          <span className={`h-1.5 w-1.5 rounded-full ${COR_STATUS[status]}`} aria-hidden />
-          <span className="text-texto-2">{ROTULO_STATUS[status]}</span>
+          <span className="tabular">
+            <HaQuanto desde={ultimaAtualizacao} />
+          </span>
           <span className="hidden items-center gap-2 xl:flex">
-            <span aria-hidden>·</span>
-            <span className="tabular">
-              <HaQuanto desde={ultimaAtualizacao} />
-            </span>
             <span aria-hidden>·</span>
             <span>{fonte}</span>
           </span>

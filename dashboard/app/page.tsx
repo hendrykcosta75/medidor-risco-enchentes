@@ -36,7 +36,6 @@ export default function Painel() {
       >
         <Topo
           nivelPct={l.nivelPct}
-          status={status}
           ultimaAtualizacao={ultimaAtualizacao}
           fonte="fonte simulada"
           som={som}
@@ -54,8 +53,7 @@ export default function Painel() {
             role="status"
           >
             <div className="w-[440px] rounded-xl border border-borda-forte bg-elevado p-6 shadow-[0_16px_32px_-16px_rgba(0,0,0,0.8)] 2xl:w-[520px]">
-              <p className="flex items-center gap-2 text-[17px] font-medium text-texto 2xl:text-[20px]">
-                <span className={`h-1.5 w-1.5 rounded-full ${status === "desconectado" ? "bg-[#EF4444]" : "bg-[#F59E0B]"}`} aria-hidden />
+              <p className="text-[17px] font-medium text-texto 2xl:text-[20px]">
                 {status === "desconectado" ? "Arduino desconectado" : "Sem dados do Arduino"}
               </p>
               <p className="mt-2 text-[14px] leading-relaxed text-texto-2 2xl:text-[16px]">

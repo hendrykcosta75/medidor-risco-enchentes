@@ -78,10 +78,7 @@ export function ControleDemo({ fonte }: { fonte: FonteSimulada }) {
             {FAIXAS_LISTA.map((f) =>
               botao(
                 { tipo: "faixa", faixa: f },
-                <>
-                  <span className="h-1.5 w-1.5 rounded-full" style={{ background: FAIXAS[f].cor }} aria-hidden />
-                  {f}
-                </>,
+                <span style={{ color: igual(modo, { tipo: "faixa", faixa: f }) ? FAIXAS[f].cor : undefined }}>{f}</span>,
                 `${FAIXAS[f].nome} (tecla ${f})`,
               ),
             )}

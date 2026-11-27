@@ -70,11 +70,6 @@ function AvisoBase({ faixa, indice }: { faixa: Faixa | null; indice: number }) {
     >
       {info && mostrado && (
         <p className="flex items-center gap-2 whitespace-nowrap text-[15px] 2xl:text-[18px]" title={FRASE[mostrado.faixa]}>
-          <span
-            className={`h-1.5 w-1.5 shrink-0 rounded-full 2xl:h-2 2xl:w-2 ${mostrado.faixa === 6 ? "pisca-led" : ""}`}
-            style={{ background: info.cor }}
-            aria-hidden
-          />
           <span className="font-medium" style={{ color: info.cor }}>
             {TITULO[mostrado.faixa]}
           </span>

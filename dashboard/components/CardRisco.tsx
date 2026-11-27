@@ -94,8 +94,7 @@ function CardRiscoBase({ indice, faixa, nivelPct, chuvaPct }: Props) {
             <span ref={numeroRef} />
             <span className="ml-[0.04em] text-[0.36em] font-normal tracking-normal text-texto-3">%</span>
           </p>
-          <p className="mt-[4cqw] flex items-center gap-2 font-medium" style={{ fontSize: "clamp(14px, 4.4cqw, 26px)" }}>
-            <span className="h-2 w-2 rounded-full" style={{ background: info.cor }} aria-hidden />
+          <p className="mt-[4cqw] font-medium" style={{ fontSize: "clamp(14px, 4.4cqw, 26px)" }}>
             <span style={{ color: info.cor, transition: "color 400ms cubic-bezier(0.16,1,0.3,1)" }}>{info.nome}</span>
           </p>
           <p className="mt-[2cqw] tabular text-texto-3" style={{ fontSize: "clamp(12px, 3cqw, 17px)" }}>
