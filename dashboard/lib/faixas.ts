@@ -6,6 +6,8 @@ export const CONFIG = {
   comprimentoCm: 30,
   larguraCm: 20,
   pesoChuva: 0.3,
+  chuvaAdcSeco: 1023,
+  chuvaAdcMolhado: 250,
   chuvaMinimaPct: 10,
   limiares: [0, 20, 40, 60, 75, 90],
   histerese: 3,
@@ -33,6 +35,14 @@ export function nomeChuva(pct: number): string {
   if (pct < 35) return "Chuva fraca";
   if (pct < 70) return "Chuva moderada";
   return "Chuva forte";
+}
+
+/** lerChuvaPct() do sketch: map() do ADC bruto para 0..100, com o corte mínimo. */
+export function chuvaPctDoAdc(adc: number): number {
+  const { chuvaAdcSeco: seco, chuvaAdcMolhado: molhado, chuvaMinimaPct } = CONFIG;
+  const pct = Math.trunc(((adc - seco) * 100) / (molhado - seco));
+  const limitado = Math.min(100, Math.max(0, pct));
+  return limitado < chuvaMinimaPct ? 0 : limitado;
 }
 
 /** Parcela da chuva no índice, como na linha "nível X + chuva Y". */

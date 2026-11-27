@@ -29,12 +29,20 @@ O botão `demo`, no canto de baixo à direita, abre um painel para forçar cada 
 
 `http://localhost:3000/?carregando` deixa a tela de abertura parada, para conferir a animação.
 
+## Aba Saúde
+
+Em http://localhost:3000/saude ficam os testes da montagem: acender cada LED, a sequência D7 → D2, acender e apagar todos, o diagnóstico elétrico dos LEDs, o bipe do buzzer, a distância do HC-SR04 com o gráfico dos últimos 60 s, o diagnóstico da fiação do TRIG e do ECHO, a leitura bruta do sensor de chuva com os pontos de calibração e um monitor serial para mandar comandos à mão.
+
+Cada botão manda o mesmo comando de um caractere do Monitor Serial (`1`–`6`, `l`, `a`, `d`, `b`, `r`, `u`, `h`), então o Uno precisa estar com o sketch `teste_hardware` gravado. Na fase 1 quem responde é um simulador (`lib/hardware/simulado.ts`) que imita as mesmas linhas do sketch.
+
 ## Organização
 
 - `lib/protocolo.ts`: parser e formato da linha `DADOS;...`.
 - `lib/faixas.ts`: faixas, cores, nomes da chuva e a mesma histerese do sketch.
 - `lib/fontes/`: a interface `FonteSensor` e a `FonteSimulada`. Na fase 2 entra a fonte do WebSocket do `bridge/` com a mesma interface.
 - `hooks/useSensorStream.ts`: devolve `{ leitura, status, ultimaAtualizacao }`, com status `conectando`, `ao vivo`, `sem dados` ou `desconectado`.
-- `components/`: título com água, cards do rio, do risco e da chuva, alertas, tela de abertura e controle de demo.
+- `lib/hardware/`: comandos e parser das linhas do `teste_hardware`, a interface `FonteHardware` e o simulador.
+- `hooks/useHardware.ts`: transforma as linhas do sketch no estado da aba Saúde e expõe `enviar(comando)`.
+- `components/`: título com água, cards do rio, do risco e da chuva, alertas, tela de abertura, controle de demo e os cards da aba Saúde.
 
 Com `prefers-reduced-motion`, as ondas param, a chuva diminui e os alertas deixam de piscar.

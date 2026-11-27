@@ -38,6 +38,7 @@ export default function Painel() {
           nivelPct={l.nivelPct}
           ultimaAtualizacao={ultimaAtualizacao}
           fonte="fonte simulada"
+          aba="painel"
           som={som}
           aoAlternarSom={alternarSom}
         />

@@ -19,9 +19,9 @@ const ONDA_FUNDO = onda("#075985", 1, 420, 36);
 const ONDA_MEIO = onda("#7DD3FC", 0.35, 300, 32);
 const ONDA_FRENTE = onda("#38BDF8", 1, 240, 28, true);
 
-// 20 cm (100%) fica a 80% da altura do card: o cabeçalho fica acima do
-// transbordo e continua legível com o reservatório cheio.
-const TOPO_100 = 0.8;
+// 20 cm (100%) fica a 70% da altura do card: sobra uma faixa livre entre
+// o cabeçalho e o transbordo, e o texto continua legível com o rio cheio.
+const TOPO_100 = 0.7;
 const MARCAS_CM = [0, 5, 10, 15, 20];
 const pos = (cm: number) => (cm / CONFIG.alturaMaximaCm) * TOPO_100 * 100;
 
