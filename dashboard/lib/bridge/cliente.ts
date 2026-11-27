@@ -22,10 +22,28 @@ export interface EstadoCenario {
   motivo?: string;
 }
 
+/** Alertas por email (bridge/alertas.mjs). */
+export interface EstadoAlertas {
+  destinatarios: string[];
+  dispararSimulados: boolean;
+  simulado: boolean;
+  transporte: string;
+  remetente: string;
+  enviando: boolean;
+  ultimoEnvio: { quando: number; assunto: string | null; ok: boolean; para: number; erro?: string } | null;
+}
+
+export type ComandoAlertas =
+  | { acao: "adicionar" | "remover"; email: string }
+  | { acao: "simulados"; valor: boolean }
+  | { acao: "teste" };
+
 type MsgBridge =
   | { tipo: "linha"; texto: string; hora: number }
   | { tipo: "conexao"; estado: "procurando" | "conectado" | "desconectado"; porta: string | null; mock: string | null }
-  | ({ tipo: "cenario" } & EstadoCenario);
+  | ({ tipo: "cenario" } & EstadoCenario)
+  | ({ tipo: "alertas" } & EstadoAlertas)
+  | { tipo: "alertas-erro"; texto: string };
 
 export interface OuvintesBridge {
   aoReceberLinha(texto: string): void;
@@ -33,6 +51,8 @@ export interface OuvintesBridge {
   /** frase curta dizendo de onde vêm os dados, para o topo e os avisos */
   aoMudarOrigem?(origem: string): void;
   aoMudarCenario?(cenario: EstadoCenario): void;
+  aoMudarAlertas?(alertas: EstadoAlertas): void;
+  aoErroAlertas?(texto: string): void;
 }
 
 /**
@@ -64,6 +84,8 @@ export function conectarBridge(ouvintes: OuvintesBridge) {
       }
       if (msg.tipo === "linha") ouvintes.aoReceberLinha(msg.texto);
       else if (msg.tipo === "cenario") ouvintes.aoMudarCenario?.(msg);
+      else if (msg.tipo === "alertas") ouvintes.aoMudarAlertas?.(msg);
+      else if (msg.tipo === "alertas-erro") ouvintes.aoErroAlertas?.(msg.texto);
       else if (msg.tipo === "conexao") {
         ouvintes.aoMudarConexao(msg.estado === "conectado" ? "conectado" : "desconectado");
         ouvintes.aoMudarOrigem?.(
@@ -95,6 +117,11 @@ export function conectarBridge(ouvintes: OuvintesBridge) {
     cenario(id: string | null) {
       if (ws?.readyState !== WebSocket.OPEN) return false;
       ws.send(JSON.stringify(id ? { tipo: "cenario", acao: "tocar", id } : { tipo: "cenario", acao: "parar" }));
+      return true;
+    },
+    alertas(cmd: ComandoAlertas) {
+      if (ws?.readyState !== WebSocket.OPEN) return false;
+      ws.send(JSON.stringify({ tipo: "alertas", ...cmd }));
       return true;
     },
     parar() {

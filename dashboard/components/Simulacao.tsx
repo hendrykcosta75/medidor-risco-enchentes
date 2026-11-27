@@ -103,14 +103,6 @@ function IconeCenario({ id }: { id: string }) {
 
 // ---------- cartão de um cenário ----------
 
-function faixasPercorridas(previa: PassoPrevia[]) {
-  const seq: Faixa[] = [];
-  for (const p of previa) {
-    const f = p.leitura?.faixa as Faixa | undefined;
-    if (f && seq[seq.length - 1] !== f) seq.push(f);
-  }
-  return seq;
-}
 
 interface PropsCartao {
   numero: number;
@@ -135,7 +127,6 @@ function CartaoCenarioBase({
   const tocando = meu && estado.estado === "tocando";
   const fim = meu && estado.estado === "fim";
   const passo = meu ? (estado.passo ?? 0) : null;
-  const caminho = faixasPercorridas(info.previa);
 
   return (
     <article
@@ -150,6 +141,7 @@ function CartaoCenarioBase({
         <h2 className="text-[16px] font-medium leading-tight text-texto 2xl:text-[18px]">
           {info.titulo}
         </h2>
+        <span className="ml-auto shrink-0 font-mono text-[12px] text-texto-3 tabular">{info.previa.length} s</span>
       </header>
       <p
         className="mt-2 line-clamp-3 text-[13px] leading-snug text-texto-2 2xl:text-[14px]"
@@ -167,26 +159,6 @@ function CartaoCenarioBase({
           <div className="h-full rounded-full bg-texto transition-[width] duration-1000 ease-linear" style={{ width: `${((passo ?? 0) / info.previa.length) * 100}%` }} />
         </div>
       )}
-      <div className="shrink-0">
-        <div className="mt-2 flex items-center gap-1.5 text-[11px] text-texto-3">
-          <span>faixas</span>
-          {caminho.map((f, i) => (
-            <span key={i} className="flex items-center gap-1.5">
-              {i > 0 && <span aria-hidden>→</span>}
-              <span
-                className="font-mono font-medium tabular"
-                style={{ color: FAIXAS[f].corTexto }}
-              >
-                {f}
-              </span>
-            </span>
-          ))}
-          <span className="ml-auto font-mono tabular">
-            {info.previa.length} s
-          </span>
-        </div>
-      </div>
-
       <footer className="mt-3 flex shrink-0 items-center gap-2">
         <ul className="flex max-h-[44px] min-w-0 flex-1 flex-wrap gap-1 overflow-hidden">
           {info.testa.map((t) => (

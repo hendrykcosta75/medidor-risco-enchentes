@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo } from "react";
-import Link from "next/link";
 import { CENARIOS, rodarCenario } from "@/bridge/cenarios.mjs";
 import { Ceu } from "@/components/Ceu";
 import { CardAgora, CartaoCenario, type InfoCenario, type PassoPrevia } from "@/components/Simulacao";
@@ -55,26 +54,8 @@ export default function Simulacao() {
           aba="simulacao"
         />
 
-        <div className="-mt-2 flex items-baseline gap-4 2xl:-mt-4">
-          <p className="max-w-[1100px] text-[13px] text-white/85 2xl:text-[15px]">
-            {podeTocar ? (
-              <>
-                Cada cenário manda pelo bridge simulado as mesmas linhas{" "}
-                <span className="font-mono text-white">DADOS</span> que o Uno mandaria, uma por segundo, com o filtro, a
-                fórmula e a histerese do firmware. Toquem um e acompanhem no{" "}
-                <Link href="/" className="font-medium text-white underline decoration-white/50 underline-offset-2 hover:decoration-white">
-                  Painel
-                </Link>
-                .
-              </>
-            ) : (
-              <span className="font-medium text-white">{motivo}</span>
-            )}
-          </p>
-          <p className="ml-auto whitespace-nowrap font-mono text-[12px] text-white/85 2xl:text-[13px]">
-            índice = nível% + chuva% × 0,30 · chuva &lt; 10% = 0 · histerese 3
-          </p>
-        </div>
+        {/* só aparece quando os cenários não podem tocar, para dizer o porquê */}
+        {!podeTocar && <p className="-mt-2 text-[13px] font-medium text-white 2xl:-mt-4 2xl:text-[15px]">{motivo}</p>}
 
         <div className="grid min-h-0 flex-1 grid-cols-4 grid-rows-2 gap-4">
           {cenarios.map((c, i) => (
