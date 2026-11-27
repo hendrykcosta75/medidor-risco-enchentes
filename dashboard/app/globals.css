@@ -1,0 +1,212 @@
+@import "tailwindcss";
+
+@theme static {
+  --color-abismo: #050a14;
+  --color-card: #0b1628;
+  --color-vidro: rgb(148 190 255 / 0.06);
+  --color-vidro-borda: rgb(148 190 255 / 0.12);
+  --color-texto: #e8f1ff;
+  --color-texto-2: #a3b8d6;
+  --color-texto-3: #6b82a3;
+  --color-agua-funda: #075985;
+  --color-agua: #38bdf8;
+  --color-crista: #7dd3fc;
+  --color-espuma: #e0f2fe;
+  --color-chuva: #a5b4fc;
+
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-display: var(--font-unbounded), var(--font-geist), sans-serif;
+
+  --ease-agua: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:root {
+  /* cor da faixa atual; o painel troca por style inline */
+  --faixa: #34d399;
+  color-scheme: dark;
+}
+
+html,
+body {
+  height: 100%;
+  background: #050a14;
+  color: var(--color-texto);
+  font-family: var(--font-sans);
+}
+
+body {
+  overflow: hidden;
+  background: radial-gradient(1200px 600px at 50% 110%, #0b2a4a 0%, #050a14 60%) #050a14;
+}
+
+/* grão de ruído a 3% para o degradê não fazer faixas no projetor */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 60;
+  opacity: 0.03;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- cards de vidro ---------- */
+.card-vidro {
+  position: relative;
+  border-radius: 32px;
+  background: linear-gradient(rgb(148 190 255 / 0.06), rgb(148 190 255 / 0.06)), rgb(11 22 40 / 0.72);
+  backdrop-filter: blur(24px) saturate(140%);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  border: 1px solid var(--color-vidro-borda);
+  box-shadow:
+    0 40px 80px -24px rgb(0 0 0 / 0.6),
+    inset 0 1px 0 rgb(255 255 255 / 0.06);
+  transition: border-color 400ms var(--ease-agua), box-shadow 400ms var(--ease-agua);
+  overflow: hidden;
+}
+
+/* faixa 5 e 6: borda dos cards na cor da faixa */
+[data-borda-alerta="true"] .card-vidro {
+  border-color: color-mix(in srgb, var(--faixa) 70%, transparent);
+  box-shadow:
+    0 40px 80px -24px rgb(0 0 0 / 0.6),
+    0 0 0 1px color-mix(in srgb, var(--faixa) 25%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / 0.06);
+}
+
+.rotulo {
+  font-weight: 600;
+  font-size: clamp(12px, 0.8vw, 15px);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-texto-2);
+}
+
+.valor {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: clamp(36px, 2.95vw, 56px);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.meta {
+  font-family: var(--font-mono);
+  font-size: clamp(12px, 0.75vw, 14px);
+  color: var(--color-texto-3);
+}
+
+/* sem dados há mais de 5 s: leituras escurecem */
+[data-sem-dados="true"] .leitura {
+  opacity: 0.32;
+  filter: saturate(0.2);
+}
+.leitura {
+  transition: opacity 600ms var(--ease-agua), filter 600ms var(--ease-agua);
+}
+
+/* ---------- ondas do card do rio (técnica coiger) ---------- */
+.onda {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% - 1px);
+  height: 28px;
+  background-repeat: repeat-x;
+  background-size: 240px 28px;
+  animation: onda-x linear infinite;
+}
+@keyframes onda-x {
+  to {
+    background-position-x: 240px;
+  }
+}
+.onda-1 {
+  animation-duration: 6s;
+}
+.onda-2 {
+  animation-duration: 7s;
+  animation-direction: reverse;
+  background-size: 300px 32px;
+  height: 32px;
+}
+.onda-3 {
+  animation-duration: 11s;
+  background-size: 420px 36px;
+  height: 36px;
+}
+
+/* ---------- título com água (técnica Lucas Bebber) ---------- */
+@keyframes rolar-onda {
+  to {
+    transform: translateX(-200px);
+  }
+}
+.onda-titulo {
+  animation: rolar-onda 1.4s linear infinite;
+}
+@keyframes rolar-onda-lenta {
+  to {
+    transform: translateX(320px);
+  }
+}
+.onda-titulo-lenta {
+  animation: rolar-onda-lenta 2.3s linear infinite;
+}
+@keyframes encher-loop {
+  0%,
+  100% {
+    transform: translateY(var(--vazio));
+  }
+  55%,
+  75% {
+    transform: translateY(var(--cheio));
+  }
+}
+.encher-loop {
+  animation: encher-loop 4.2s cubic-bezier(0.45, 0, 0.3, 1) infinite;
+}
+
+/* ---------- alertas ---------- */
+@keyframes pisca-led {
+  0%,
+  49.9% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0.25;
+  }
+}
+.vinheta-transbordo {
+  background: radial-gradient(ellipse at center, transparent 45%, rgb(255 77 94 / 0.38) 100%);
+  animation: pisca-led 600ms steps(1, end) infinite; /* 300 ms aceso, 300 ms apagado, como o LED */
+}
+.pisca-led {
+  animation: pisca-led 600ms steps(1, end) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .onda,
+  .onda-titulo,
+  .onda-titulo-lenta {
+    animation: none !important;
+  }
+  .encher-loop {
+    animation: none !important;
+    transform: translateY(var(--cheio));
+  }
+  .vinheta-transbordo,
+  .pisca-led {
+    animation: none !important;
+  }
+  * {
+    transition-duration: 1ms !important;
+  }
+}
