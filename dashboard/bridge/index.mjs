@@ -69,9 +69,9 @@ const alertas = criarAlertas({ simulado: !!MOCK, aoMudar: (e) => transmitir(e), 
 function lerDados(texto) {
   const p = texto.trim().split(";");
   if (p[0] !== "DADOS" || p.length < 7) return null;
-  const [nivelCm, nivelPct, , chuvaPct, indice, faixa] = p.slice(1, 7).map((c) => Number(String(c).trim().split(/\s+/)[0]));
+  const [nivelCm, nivelPct, volumeL, chuvaPct, indice, faixa] = p.slice(1, 7).map((c) => Number(String(c).trim().split(/\s+/)[0]));
   if (![nivelCm, nivelPct, chuvaPct, indice, faixa].every(Number.isFinite) || faixa < 1 || faixa > 6) return null;
-  return { nivelCm, nivelPct, chuvaPct, indice, faixa };
+  return { nivelCm, nivelPct, volumeL, chuvaPct, indice, faixa };
 }
 
 function aoReceberLinha(texto) {

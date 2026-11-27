@@ -55,84 +55,127 @@ const CORES = {
   1: ["#10B981", "#047857"], 2: ["#84CC16", "#4D7C0F"], 3: ["#EAB308", "#A16207"],
   4: ["#F97316", "#C2410C"], 5: ["#EF4444", "#B91C1C"], 6: ["#DC2626", "#B91C1C"],
 };
+const EQUIPE = ["Filipe Sena Oliveira", "Hendryk de Oliveira Costa", "Arthur Cauã Ribeiro Alves", "Artur Almeida", "Kalyl Vinicius de Lima Peixoto", "Cristian Rafael de Souza Freitas"];
 const LOGO = fileURLToPath(new URL("./email/logo.png", import.meta.url));
 
 /**
  * Assunto, texto, HTML e anexos de um email. tipo: "alerta" | "normal" | "teste".
- * O HTML segue o painel: céu azul, a logo do título enchendo de água e um
- * cartão branco com o índice grande na cor da faixa. Tabelas e estilos inline,
- * para funcionar no Gmail e no Outlook; a logo vai anexada (cid:logo).
+ * O HTML segue o painel: céu azul, a logo do título enchendo de água, um
+ * cartão de destaque na cor da faixa com o índice grande, os números, a fileira
+ * dos 6 LEDs com o atual aceso, o que fazer e o botão do painel. Tabelas com
+ * estilo inline (Gmail, Outlook, celular), fontes do sistema, logo anexada
+ * (cid:logo) e cores fixas que continuam legíveis no tema escuro.
  */
 export function montarEmail(tipo, leitura, quando = Date.now(), simulado = false) {
   const f = leitura?.faixa;
+  const nome = f ? NOMES[f][0].toUpperCase() + NOMES[f].slice(1) : "";
   const assunto =
     tipo === "teste"
       ? "[Medidor de Enchente] Email de teste"
       : tipo === "normal"
         ? `[Medidor de Enchente] Voltou ao normal (faixa ${f})`
         : `[Medidor de Enchente] Faixa ${f} — ${NOMES[f]}`;
+  const rotulo = tipo === "teste" ? "Email de teste" : tipo === "normal" ? "Voltou ao normal" : "Alerta de enchente";
   const abertura =
     tipo === "teste"
-      ? "Este é um email de teste do painel do medidor de enchente. Se chegou, os alertas vão chegar também."
+      ? "Os alertas do painel estão chegando neste endereço."
       : tipo === "normal"
-        ? `O rio voltou ao normal: faixa ${f} (${NOMES[f]}).`
+        ? "O rio baixou e o risco voltou ao normal."
         : f === 6
-          ? "Transbordo: o rio passou do nível máximo do reservatório."
-          : "Perigo: o risco de enchente entrou na faixa 5.";
-  const linhas = leitura
+          ? "O rio passou do nível máximo do reservatório."
+          : "O risco de enchente entrou na faixa de perigo.";
+  const acao =
+    tipo === "teste"
+      ? "Nada a fazer: é só um teste. Quando o rio chegar à faixa 5 ou 6, vocês recebem um email como este."
+      : tipo === "normal"
+        ? "Nada a fazer agora. O painel continua acompanhando e avisa se o risco subir de novo."
+        : f === 6
+          ? "Confiram a maquete agora e acompanhem o painel: o buzzer está tocando e o LED vermelho piscando."
+          : "Acompanhem o painel de perto: se o rio continuar subindo, a próxima faixa é o transbordo.";
+  const n1 = (v) => v.toFixed(1).replace(".", ",");
+  const numeros = leitura
     ? [
-        ["Nível do rio", `${leitura.nivelCm.toFixed(1).replace(".", ",")} cm (${leitura.nivelPct}%)`],
-        ["Chuva", `${leitura.chuvaPct}%`],
-        ["Horário", hora(quando)],
+        ["Nível do rio", `${n1(leitura.nivelCm)} cm`, `${leitura.nivelPct}% da altura`],
+        ["Chuva", `${leitura.chuvaPct}%`, leitura.chuvaPct === 0 ? "sem chuva" : leitura.chuvaPct < 35 ? "fraca" : leitura.chuvaPct < 70 ? "moderada" : "forte"],
+        ["Volume", `${Number.isFinite(leitura.volumeL) ? leitura.volumeL.toFixed(2).replace(".", ",") : "–"} L`, "no reservatório"],
+        ["Horário", new Date(quando).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }), new Date(quando).toLocaleDateString("pt-BR")],
       ]
-    : [["Horário", hora(quando)]];
+    : [["Horário", hora(quando), ""]];
   const aviso = simulado ? "Dados simulados (demonstração), não são do rio de verdade." : "";
   const text = [
-    abertura,
+    `${rotulo.toUpperCase()}: ${abertura}`,
     "",
-    leitura ? `Faixa: ${f} — ${NOMES[f]}` : null,
-    leitura ? `Índice de risco: ${leitura.indice}%` : null,
-    ...linhas.map(([k, v]) => `${k}: ${v}`),
+    leitura ? `Faixa ${f} · ${nome} — índice ${leitura.indice}%` : null,
+    ...numeros.map(([k, v, d]) => `${k}: ${v}${d ? ` (${d})` : ""}`),
+    "",
+    acao,
     aviso ? `\n${aviso}` : null,
     "",
-    `Painel: ${PAINEL_URL}`,
+    `Abrir o painel: ${PAINEL_URL}`,
     "",
-    "Medidor de Risco de Enchentes · IC/UFAL",
+    "Medidor de Risco de Enchentes · Introdução à Engenharia da Computação · IC/UFAL",
+    "Vocês recebem este email porque estão na lista de alertas do painel.",
   ]
     .filter((x) => x !== null)
     .join("\n");
 
-  const corTexto = leitura ? CORES[f][1] : "#0369A1";
+  const [cor, corTexto] = leitura ? CORES[f] : ["#0EA5E9", "#0369A1"];
+  const corTitulo = tipo === "teste" ? "#0f2540" : corTexto;
   const fonte = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
-  // régua das 6 faixas, com a atual cheia e as outras claras
-  const regua = leitura
-    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0 6px"><tr>${[1, 2, 3, 4, 5, 6]
-        .map((k) => `<td style="padding:0 2px"><div style="height:8px;border-radius:99px;background:${CORES[k][0]};opacity:${k === f ? 1 : 0.25}"></div></td>`)
+  // fileira dos 6 LEDs: o da faixa atual aceso, os outros apagados (claros)
+  const leds = leitura
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:18px"><tr>${[1, 2, 3, 4, 5, 6]
+        .map((k) => {
+          const aceso = k === f;
+          return `<td align="center" style="padding:0 7px 0 0"><div style="width:22px;height:22px;border-radius:50%;background:${aceso ? CORES[k][0] : CORES[k][0] + "40"};border:2px solid ${aceso ? CORES[k][1] : CORES[k][0] + "55"}"></div><div style="margin-top:4px;font-size:11px;line-height:1;color:${aceso ? CORES[k][1] : "#8a9ab3"};font-weight:${aceso ? 700 : 400}">${k}</div></td>`;
+        })
         .join("")}</tr></table>`
     : "";
   const destaque = leitura
-    ? `<p style="margin:14px 0 0;font-size:56px;line-height:1;font-weight:600;letter-spacing:-1px;color:#0f2540">${leitura.indice}<span style="font-size:22px;font-weight:400;color:#52678a">%</span></p>
-<p style="margin:8px 0 0;font-size:15px;font-weight:600;color:${corTexto}">Faixa ${f} · ${escapar(NOMES[f][0].toUpperCase() + NOMES[f].slice(1))}</p>${regua}`
+    ? `<tr><td style="padding:0 28px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${cor}1a" style="background:${cor}1a;border-radius:20px"><tr><td style="padding:20px 22px">
+<p style="margin:0;font-size:14px;font-weight:700;color:${corTexto}">Faixa ${f} · ${escapar(nome)}</p>
+<p style="margin:6px 0 0;font-size:60px;line-height:1;font-weight:600;letter-spacing:-1.5px;color:#0f2540">${leitura.indice}<span style="font-size:24px;font-weight:400;color:#52678a">%</span></p>
+<p style="margin:6px 0 0;font-size:13px;color:#52678a">índice de risco = nível ${leitura.nivelPct} + chuva ${Math.round(leitura.chuvaPct * 0.3)}${leitura.nivelPct + Math.round(leitura.chuvaPct * 0.3) > 100 ? " (limitado a 100)" : ""}</p>
+${leds}
+</td></tr></table></td></tr>`
     : "";
-  const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${escapar(assunto)}</title></head>
-<body style="margin:0;padding:0;background:#dcefff">
+  const celulas = numeros
+    .map(
+      ([k, v, d]) =>
+        `<td width="25%" valign="top" style="padding:14px 6px 0 0"><p style="margin:0;font-size:12px;color:#52678a">${escapar(k)}</p><p style="margin:3px 0 0;font-size:18px;font-weight:600;color:#0f2540;white-space:nowrap">${escapar(v)}</p>${d ? `<p style="margin:2px 0 0;font-size:12px;color:#8a9ab3">${escapar(d)}</p>` : ""}</td>`,
+    )
+    .join("");
+
+  const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><title>${escapar(assunto)}</title>
+<style>@media (max-width:620px){.cartao{border-radius:20px!important}.pad{padding-left:20px!important;padding-right:20px!important}.num td{display:inline-block!important;width:48%!important}}</style></head>
+<body style="margin:0;padding:0;background:#dcefff;-webkit-text-size-adjust:100%">
+<div style="display:none;max-height:0;overflow:hidden">${escapar(rotulo)}: ${escapar(abertura)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#2f86e8" style="background:#2f86e8;background-image:linear-gradient(180deg,#1a63c4 0%,#2f86e8 22%,#5aa7f2 45%,#a9d2fb 78%,#dcefff 100%)">
-<tr><td align="center" style="padding:32px 16px 40px;font-family:${fonte}">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">
-<tr><td align="center" style="padding:4px 0 26px"><img src="cid:logo" width="520" alt="Medidor de Enchente" style="display:block;width:100%;max-width:520px;height:auto;border:0"></td></tr>
-<tr><td style="background:#ffffff;border-radius:24px;padding:28px 28px 24px;color:#0f2540">
-<p style="margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#52678a">${tipo === "teste" ? "Email de teste" : tipo === "normal" ? "Voltou ao normal" : "Alerta de enchente"}</p>
-<p style="margin:8px 0 0;font-size:17px;line-height:1.45;font-weight:600;color:${tipo === "teste" ? "#0f2540" : corTexto}">${escapar(abertura)}</p>
-${destaque}
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:14px;font-size:14px">${linhas
-    .map(([k, v]) => `<tr><td style="padding:9px 0;border-top:1px solid #e8edf4;color:#52678a">${escapar(k)}</td><td align="right" style="padding:9px 0;border-top:1px solid #e8edf4;font-weight:600;color:#0f2540">${escapar(v)}</td></tr>`)
-    .join("")}</table>
-${aviso ? `<p style="margin:14px 0 0;padding:10px 14px;border-radius:14px;background:#f2f6fb;font-size:13px;color:#52678a">${escapar(aviso)}</p>` : ""}
-<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:22px"><tr><td style="border-radius:999px;background:#0f2540"><a href="${escapar(PAINEL_URL)}" style="display:inline-block;padding:12px 20px;font-size:14px;font-weight:600;color:#ffffff;text-decoration:none">Abrir o painel</a></td></tr></table>
+<tr><td align="center" style="padding:32px 12px 40px;font-family:${fonte}">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px">
+<tr><td align="center" style="padding:4px 8px 26px"><img src="cid:logo" width="520" alt="Medidor de Enchente" style="display:block;width:100%;max-width:520px;height:auto;border:0"></td></tr>
+<tr><td class="cartao" bgcolor="#ffffff" style="background:#ffffff;border-radius:28px;color:#0f2540">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+<tr><td class="pad" style="padding:28px 28px 18px">
+<p style="margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#52678a">${escapar(rotulo)}</p>
+<p style="margin:8px 0 0;font-size:20px;line-height:1.35;font-weight:600;color:${corTitulo}">${escapar(abertura)}</p>
 </td></tr>
-<tr><td align="center" style="padding:18px 8px 0;font-size:12px;color:#34496a">Medidor de Risco de Enchentes · IC/UFAL<br>Vocês recebem este email porque estão na lista de alertas do painel.</td></tr>
+${destaque}
+<tr><td class="pad" style="padding:6px 28px 0"><table role="presentation" class="num" width="100%" cellpadding="0" cellspacing="0"><tr>${celulas}</tr></table></td></tr>
+<tr><td class="pad" style="padding:20px 28px 0"><p style="margin:0;padding:14px 16px;border-radius:16px;background:#f2f6fb;font-size:14px;line-height:1.5;color:#34496a">${escapar(acao)}${aviso ? `<br><span style="font-size:12.5px;color:#52678a">${escapar(aviso)}</span>` : ""}</p></td></tr>
+<tr><td class="pad" style="padding:20px 28px 28px">
+<table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="#0f2540" style="border-radius:999px;background:#0f2540"><a href="${escapar(PAINEL_URL)}" style="display:inline-block;padding:13px 22px;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:999px">Abrir painel</a></td></tr></table>
+</td></tr></table>
+</td></tr>
+<tr><td align="center" style="padding:20px 16px 0;font-size:12px;line-height:1.6;color:#34496a">
+<strong style="color:#0f2540">Medidor de Risco de Enchentes</strong> · Introdução à Engenharia da Computação · IC/UFAL<br>
+${EQUIPE.join(" · ")}<br>
+<span style="color:#52678a">Vocês recebem este email porque estão na lista de alertas do painel. Para sair, peçam para tirar o endereço da lista.</span>
+</td></tr>
 </table></td></tr></table></body></html>`;
-  return { assunto, text, html, attachments: [{ filename: "logo.png", path: LOGO, cid: "logo" }] };
+  return { assunto, text, html, attachments: [{ filename: "logo.png", path: LOGO, cid: "logo", contentDisposition: "inline" }] };
 }
 
 /**
