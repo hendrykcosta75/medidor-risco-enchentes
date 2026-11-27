@@ -16,12 +16,17 @@
 // Mensagens no WebSocket (JSON):
 //   bridge → navegador  { tipo: "linha", texto, hora }
 //                       { tipo: "conexao", estado: "procurando" | "conectado" | "desconectado", porta, mock }
+//                       { tipo: "cenario", id, titulo, passo, total, estado: "tocando" | "fim" | "automatico" | "indisponivel", nota }
 //   navegador → bridge  { tipo: "comando", texto }
+//                       { tipo: "cenario", acao: "tocar", id } | { tipo: "cenario", acao: "parar" }
+// Os cenários (aba Simulação) só tocam com MOCK=1: com o Arduino de verdade, o
+// bridge responde "indisponivel" e não mistura dados inventados com os reais.
 
 import { SerialPort } from "serialport";
 import { ReadlineParser } from "@serialport/parser-readline";
 import { WebSocketServer } from "ws";
 import { iniciarMock } from "./mock.mjs";
+import { acharCenario } from "./cenarios.mjs";
 
 const BAUD = Number(process.env.BAUD ?? 9600);
 const WS_PORTA = Number(process.env.WS_PORTA ?? 8787);
@@ -61,9 +66,30 @@ function aoReceberLinha(texto) {
 }
 
 let enviarParaPlaca = () => false;
+let mock = null;
+let cenario = { tipo: "cenario", id: null, estado: MOCK && MOCK !== "teste" ? "automatico" : "indisponivel" };
+
+function mudarCenario(estado) {
+  cenario = { tipo: "cenario", ...estado };
+  transmitir(cenario);
+}
+
+function pedidoCenario(ws, msg) {
+  if (!mock?.tocarCenario) {
+    const motivo = MOCK === "teste" ? "o bridge está simulando o teste_hardware (MOCK=teste)" : "o bridge está ligado no Arduino de verdade";
+    ws.send(JSON.stringify({ tipo: "cenario", id: null, estado: "indisponivel", motivo }));
+    return;
+  }
+  if (msg.acao === "parar") return mock.pararCenario();
+  const c = acharCenario(String(msg.id));
+  if (!c) return log("cenário desconhecido:", JSON.stringify(msg.id));
+  log(`cenário "${c.titulo}" (${c.id})`);
+  mock.tocarCenario(c);
+}
 
 wss.on("connection", (ws) => {
   ws.send(JSON.stringify(conexao));
+  ws.send(JSON.stringify(cenario));
   for (const m of historico) ws.send(JSON.stringify(m));
   ws.on("message", (bruto) => {
     let msg;
@@ -72,6 +98,7 @@ wss.on("connection", (ws) => {
     } catch {
       return;
     }
+    if (msg?.tipo === "cenario") return pedidoCenario(ws, msg);
     if (msg?.tipo !== "comando" || typeof msg.texto !== "string") return;
     const texto = msg.texto.slice(0, 64);
     if (!enviarParaPlaca(texto)) log("comando ignorado, sem placa:", JSON.stringify(texto));
@@ -146,7 +173,7 @@ async function conectar() {
 
 if (MOCK) {
   log(`modo MOCK=${MOCK}: sem Arduino, simulando o ${MOCK === "teste" ? "teste_hardware" : "medidor_enchentes"}`);
-  const mock = iniciarMock(MOCK === "teste" ? "teste" : "medidor", aoReceberLinha);
+  mock = iniciarMock(MOCK === "teste" ? "teste" : "medidor", aoReceberLinha, mudarCenario);
   enviarParaPlaca = mock.enviar;
   mudarConexao("conectado", "mock");
 } else {
