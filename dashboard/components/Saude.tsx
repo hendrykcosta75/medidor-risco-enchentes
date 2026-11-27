@@ -42,7 +42,7 @@ function Cabecalho({ titulo, detalhe, children }: { titulo: string; detalhe: str
 
 /** LED de 5 mm de perfil: cúpula, aba na base e as duas pernas (a do ânodo,
  *  mais comprida). Apagado fica na cor dele bem clara; aceso brilha. */
-function Led({ cor, aceso }: { cor: string; aceso: boolean }) {
+export function Led({ cor, aceso }: { cor: string; aceso: boolean }) {
   return (
     <svg viewBox="0 0 24 44" className="h-14 w-[30px] overflow-visible" role="img" aria-label={aceso ? "aceso" : "apagado"}>
       {aceso && <circle cx="12" cy="11" r="13" fill={cor} opacity="0.28" style={{ filter: "blur(4px)" }} />}
