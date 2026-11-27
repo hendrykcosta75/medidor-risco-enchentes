@@ -1,3 +1,16 @@
+<p align="center">
+  <img src="docs/img/logo-medidor-de-enchente.png" alt="Medidor de Enchente: o título enchendo de água, da tela de abertura do painel" width="760">
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licen%C3%A7a-MIT-22c55e" alt="Licença MIT"></a>
+  <img src="https://img.shields.io/badge/Arduino-Uno-00878F?logo=arduino&logoColor=white" alt="Arduino Uno">
+  <img src="https://img.shields.io/badge/Next.js-15-000000?logo=nextdotjs&logoColor=white" alt="Next.js 15">
+  <img src="https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white" alt="TypeScript 5">
+  <a href="../../releases/tag/uno-v1.0.0"><img src="https://img.shields.io/badge/firmware-uno--v1.0.0-0ea5e9" alt="Firmware uno-v1.0.0"></a>
+  <img src="https://img.shields.io/badge/status-em%20desenvolvimento-f59e0b" alt="Status: em desenvolvimento">
+</p>
+
 # Medidor de Risco de Enchentes
 
 Projeto da disciplina Introdução à Engenharia da Computação (IC/UFAL), 2026.2.
@@ -126,6 +139,27 @@ DADOS;19.2;96;11.50;87;100;6
 ```
 
 No boot vêm antes as linhas `Medidor de enchentes pronto.` e o cabeçalho. Com `MOSTRAR_BRUTO = true`, a linha ganha texto extra depois da faixa. O notebook pode ler essas linhas pela USB para mostrar os dados num painel.
+
+## Painel
+
+Um painel web mostra as leituras do Arduino num projetor: o nível do rio, o índice de risco com a faixa e a intensidade da chuva, sobre um céu que muda com a faixa. Ele recebe as linhas `DADOS` pela USB.
+
+> O painel está em desenvolvimento na branch [`dashboard-design`](../../tree/dashboard-design/dashboard) e entra na `main` depois do teste com o Uno de verdade.
+
+<p align="center">
+  <img src="docs/img/dashboard-faixa-1-normal.png" alt="Painel na faixa 1, normal: rio baixo, sol e anel verde" width="900">
+  <br><sub>Faixa 1 · normal</sub>
+</p>
+
+<p align="center">
+  <img src="docs/img/dashboard-faixa-4-alerta.png" alt="Painel na faixa 4, alerta: rio na metade, chuva moderada e anel laranja" width="900">
+  <br><sub>Faixa 4 · alerta</sub>
+</p>
+
+<p align="center">
+  <img src="docs/img/dashboard-faixa-6-transbordo.png" alt="Painel na faixa 6, transbordo: rio perto da casa, tempestade e anel vermelho" width="900">
+  <br><sub>Faixa 6 · transbordo</sub>
+</p>
 
 ## Licença
 
