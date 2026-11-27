@@ -675,80 +675,92 @@ function mountKeypad(spec){
 </script>
 <script>
 /* =====================================================================
-   Circuito do medidor de enchente (IC/UFAL), como está montado de verdade.
-   Unidade: 1 = 1 mm. x = profundidade (frente em x alto), y = largura
-   (+y vai para a esquerda na vista inicial), z = para cima.
+   Circuito do medidor de enchente (IC/UFAL), como está montado de verdade
+   (segue as fotos da montagem). Unidade: 1 = 1 mm. x = profundidade (a
+   frente, onde ficam a USB e o P4, é x alto), y = largura (+y vai para a
+   esquerda na vista inicial), z = para cima.
 
    Como funciona (o que a figura mostra):
    1. O Uno é alimentado pela USB do notebook ou por uma fonte 9 V / 1 A no P4.
-   2. 5V e GND do conector de energia vão aos trilhos da frente da protoboard.
-      O trilho de GND é dividido no meio; um jumper liga as duas metades.
-   3. HC-SR04: VCC no 5V, GND no GND, TRIG no D9, ECHO no D10.
-   4. Placa YL-83 -> módulo LM393 (dois fios). Módulo: VCC 5V, GND, AO no A0.
+   2. 5V e GND do conector de energia vão aos trilhos da protoboard do lado
+      do Uno. Os catodos dos LEDs vão ao trilho de GND do outro lado; o
+      jumper azul liga os dois trilhos de GND.
+   3. HC-SR04 (em pé na mesa, atrás do Uno): VCC 5V, GND, TRIG D9, ECHO D10.
+   4. Placa de chuva -> módulo LM393 (dois fios). Módulo: VCC 5V, GND, AO A0.
       O DO do módulo não é usado.
-   5. D7..D2 -> resistor de 330 ohm -> anodo do LED; catodo no trilho de GND.
-      LEDs: verde, verde, amarelo, laranja, vermelho, vermelho (pisca).
+   5. D7..D2 -> resistor de 330 ohm atravessando o canal -> anodo do LED.
+      LEDs, da frente para o fundo: verde, verde, amarelo, laranja,
+      vermelho, vermelho (pisca).
    6. Buzzer ativo: + no D8, - no GND (toca na faixa 6).
 
    Peças (o que segura o quê):
-   - mesa: protoboard, Uno (sobre 4 espaçadores), módulo e placa de chuva
-   - protoboard: LEDs, resistores, buzzer, HC-SR04 (pelos 4 pinos), jumpers
+   - mesa: protoboard, Uno (sobre 4 espaçadores), módulo e placa de chuva;
+     o HC-SR04 fica de pé apoiado nos conectores dupont dos seus 4 pinos
+   - protoboard: LEDs, resistores, buzzer, jumpers
    - Uno: headers fêmea, ATmega328P, cristal, USB-B, P4, capacitores, botão
    - módulo: potenciômetro azul, LM393, 4 pinos + 2 pinos para a placa
    ===================================================================== */
 
 const ZM = 3;                 // tampo da mesa
 const ZP = 12.5;              // tampo da protoboard
-const PB = { x0: 20, x1: 75, y0: 10, y1: 175 };
-const COL = j => 172.5 - 2.54 * j;           // colunas da protoboard
-const ROW = { A: 31, B: 33.54, C: 36.08, D: 38.62, E: 41.16, F: 48.84, G: 51.38, H: 53.92, I: 56.46, J: 59, GND: 67, V5: 70 };
-const UNO = { x0: 20, x1: 73.3, y0: 185, y1: 253.6, z0: 5, z1: 6.6 };
-const HDR = 15.1;             // topo dos headers do Uno
-const XD = 22.55, XP = 71.75; // fileira digital (fundo) e de energia (frente)
-const yD = n => n <= 7 ? UNO.y1 - (44 + (7 - n) * 2.54) : UNO.y1 - (40.9 - (n - 8) * 2.54);
-const PWR = { IOREF: UNO.y1 - 30.4, RESET: UNO.y1 - 33, '3V3': UNO.y1 - 35.5, '5V': UNO.y1 - 38.1, GND1: UNO.y1 - 40.6, GND2: UNO.y1 - 43.2, VIN: UNO.y1 - 45.7 };
-const yA = n => UNO.y1 - (50.8 + n * 2.54);
-const MOD = { x0: 92, x1: 106, y0: 150, y1: 182, z1: 4.6 };
-const PLACA = { x0: 96, x1: 136, y0: 92, y1: 146, z1: 4.6 };
-const HC = { y: 41.7, x0: 47.6, x1: 49.2, z0: ZP + 2.5, z1: ZP + 22.5, pinos: [COL(50), COL(51), COL(52), COL(53)] };
-const W = 142, D = 282, H = 34;
+const W = 200, D = 196, H = 34;
+
+// protoboard no comprimento (eixo x), à esquerda do Uno
+const PB = { x0: 18, x1: 186, y0: 128, y1: 184 };
+const COL = j => 22.3 + 2.54 * j;                 // colunas (ao longo de x)
+const ROW = { RP: 131.5, RN: 134.5,               // trilhos do lado do Uno: + e −
+  A: 139, B: 141.54, C: 144.08, D: 146.62, E: 149.16,
+  F: 156.84, G: 159.38, H: 161.92, I: 164.46, J: 167,
+  LN: 175, LP: 178 };                             // trilhos do outro lado: − e +
+
+// Uno com a USB e o P4 para a frente; header digital virado para a protoboard
+const UNO = { x0: 64, x1: 132.6, y0: 62, y1: 115.3, z0: 5, z1: 6.6 };
+const HDR = 15.1;                                  // topo dos headers
+const YD = 112.75, YP = 63.55;                     // fileira digital e de energia
+const xD = n => n <= 7 ? UNO.x1 - (44 + (7 - n) * 2.54) : UNO.x1 - (40.9 - (n - 8) * 2.54);
+const PWR = { IOREF: UNO.x1 - 30.4, RESET: UNO.x1 - 33, '3V3': UNO.x1 - 35.5, '5V': UNO.x1 - 38.1, GND1: UNO.x1 - 40.6, GND2: UNO.x1 - 43.2, VIN: UNO.x1 - 45.7 };
+const xA = n => UNO.x1 - (50.8 + n * 2.54);
+
+// HC-SR04 em pé na mesa, atrás do Uno, sensores para a frente
+const HC = { x0: 36, x1: 37.6, y: 88, z0: ZM + 3.4, z1: ZM + 23.4, pinos: [91.81, 89.27, 86.73, 84.19] };   // VCC TRIG ECHO GND
+// placa de chuva ao lado do HC-SR04; módulo na frente, à direita do Uno
+const PLACA = { x0: 14, x1: 56, y0: 14, y1: 66, z1: ZM + 1.6 };
+const MOD = { x0: 150, x1: 164, y0: 12, y1: 44, z1: ZM + 1.6, pinos: [152.2, 154.7, 157.3, 159.8] };          // VCC GND DO AO
 
 const LEDS = [
-  { id: 'led1', pino: 7, j: 5,  cor: '#22c55e', fio: '#2f9e44', nome: 'LED 1 · verde',    faixa: 'faixa 1 (índice 0–19)' },
-  { id: 'led2', pino: 6, j: 10, cor: '#22c55e', fio: '#7cc242', nome: 'LED 2 · verde',    faixa: 'faixa 2 (índice 20–39)' },
-  { id: 'led3', pino: 5, j: 15, cor: '#facc15', fio: '#f2c12e', nome: 'LED 3 · amarelo',  faixa: 'faixa 3 (índice 40–59)' },
-  { id: 'led4', pino: 4, j: 20, cor: '#f97316', fio: '#f08c2e', nome: 'LED 4 · laranja',  faixa: 'faixa 4 (índice 60–74)' },
-  { id: 'led5', pino: 3, j: 25, cor: '#ef4444', fio: '#e04a3c', nome: 'LED 5 · vermelho', faixa: 'faixa 5 (índice 75–89)' },
-  { id: 'led6', pino: 2, j: 30, cor: '#ef4444', fio: '#a83232', nome: 'LED 6 · vermelho, pisca', faixa: 'faixa 6 (índice 90–100), piscando com o buzzer' },
+  { id: 'led1', pino: 7, j: 46, cor: '#22c55e', fio: '#f2efe7', nome: 'LED 1 · verde',    faixa: 'faixa 1 (índice 0–19)' },
+  { id: 'led2', pino: 6, j: 40, cor: '#22c55e', fio: '#e8a0b0', nome: 'LED 2 · verde',    faixa: 'faixa 2 (índice 20–39)' },
+  { id: 'led3', pino: 5, j: 34, cor: '#facc15', fio: '#b07a5a', nome: 'LED 3 · amarelo',  faixa: 'faixa 3 (índice 40–59)' },
+  { id: 'led4', pino: 4, j: 28, cor: '#f97316', fio: '#f08c2e', nome: 'LED 4 · laranja',  faixa: 'faixa 4 (índice 60–74)' },
+  { id: 'led5', pino: 3, j: 22, cor: '#ef4444', fio: '#7cc242', nome: 'LED 5 · vermelho', faixa: 'faixa 5 (índice 75–89)' },
+  { id: 'led6', pino: 2, j: 16, cor: '#ef4444', fio: '#8a5a8f', nome: 'LED 6 · vermelho, pisca', faixa: 'faixa 6 (índice 90–100), piscando com o buzzer' },
 ];
-const yBZ = COL(38);
+const JBZ = 54;                                    // coluna do buzzer
 
 /* peças: nome, para que serve e ligações (os mesmos textos da tabela da aba) */
 const PARTES = {
-  arduino:    { nome: 'Arduino Uno', desc: 'Lê os sensores, calcula o índice de risco e acende o LED da faixa. Manda uma linha DADOS por segundo pela USB.', pinos: ['USB do notebook ou fonte 9 V / 1 A no P4'] },
-  protoboard: { nome: 'Protoboard', desc: 'Liga os componentes sem solda. Os trilhos da frente levam 5V e GND; o de GND é dividido no meio.', pinos: ['trilho vermelho = 5V', 'trilho azul = GND'] },
-  trilhos:    { nome: '5V e GND do Uno', desc: 'Do conector de energia do Uno para os trilhos da protoboard.', pinos: ['5V → trilho vermelho', 'GND → trilho azul'] },
-  jumper:     { nome: 'Jumper do GND', desc: 'O trilho de GND desta protoboard é dividido no meio. Este jumper liga as duas metades.', pinos: ['GND esquerda ↔ GND direita'] },
+  arduino:    { nome: 'Arduino Uno', desc: 'Lê os sensores, calcula o índice de risco e acende o LED da faixa. Manda uma linha DADOS por segundo pela USB.', pinos: ['D2–D7 → LEDs', 'D8 → buzzer', 'D9/D10 → HC-SR04', 'A0 → módulo da chuva'] },
+  protoboard: { nome: 'Protoboard', desc: 'Os LEDs ficam numa metade e os fios do Uno chegam na outra; os resistores atravessam o canal do meio.', pinos: ['trilhos do lado do Uno: 5V e GND', 'trilho do outro lado: GND dos LEDs'] },
+  trilhos:    { nome: '5V e GND do Uno', desc: 'Do conector de energia do Uno para os trilhos da protoboard do lado dele.', pinos: ['5V → trilho +', 'GND → trilho −'] },
+  jumper:     { nome: 'Jumper do GND', desc: 'Liga o trilho de GND do lado do Uno ao trilho do outro lado, onde estão os catodos dos LEDs.', pinos: ['GND do lado do Uno ↔ GND do lado dos LEDs'] },
   hcsr04:     { nome: 'Ultrassônico HC-SR04', desc: 'Mede a distância até a água. Na maquete fica no topo do reservatório, apontado para baixo.', pinos: ['VCC → 5V', 'TRIG → D9', 'ECHO → D10', 'GND → GND'] },
   buzzer:     { nome: 'Buzzer ativo', desc: 'Toca junto com o LED 6, na faixa 6 (transbordo).', pinos: ['+ → D8', '− → GND'] },
   modulo:     { nome: 'Módulo do sensor de chuva', desc: 'Comparador LM393 com potenciômetro. O Uno lê a saída analógica AO.', pinos: ['VCC → 5V', 'GND → GND', 'AO → A0', 'DO → sem uso'] },
-  placa:      { nome: 'Placa de chuva YL-83', desc: 'Gotas ligam as trilhas e baixam a leitura do A0: seca ≈ 1023, molhada ≈ 250.', pinos: ['dois fios para o módulo'] },
+  placa:      { nome: 'Placa de chuva', desc: 'Gotas ligam as trilhas e baixam a leitura do A0: seca ≈ 1023, molhada ≈ 250.', pinos: ['dois fios para o módulo'] },
   energia:    { nome: 'Alimentação', desc: 'Pela USB do notebook (que também leva os dados) ou por uma fonte de 9 V / 1 A no plugue P4.', pinos: ['USB-B ou P4'] },
 };
 for (const l of LEDS) PARTES[l.id] = { nome: l.nome, desc: `Acende na ${l.faixa}.`, pinos: [`D${l.pino} → resistor 330 Ω → anodo`, 'catodo → trilho de GND'] };
 
 /* ---------- ajudantes ---------- */
 const addv = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const sclv = (a, k) => a.map(v => v * k);
 const clamp01 = v => Math.max(0, Math.min(1, v));
-const PCB_UNO = matOf('#1f6f9e'), PCB_AZUL = matOf('#2f6fb3'), PCB_MOD = matOf('#2d5fb0'), PCB_PLACA = matOf('#1f4fa0');
+const PCB_UNO = matOf('#1f6f9e'), PCB_AZUL = matOf('#2f6fb3'), PCB_MOD = matOf('#2d5fb0'), PCB_PLACA = matOf('#a8543f');
 const BRANCO_PB = { l: '#f6f3ec', m: '#e4dfd3', d: '#c4bdae' };
 const PRETO = { l: '#3a3632', m: '#2b2825', d: '#1c1a18' };
-// texto deitado num plano z = const, correndo para -y (lê da esquerda para a direita na vista inicial)
-const txZ = (x, y, z, s, size, col = '#fff', w = 700, anchor = 'middle') => { const o = P(x, y, z);
-  return `<text transform="${txM(o, Dv(0, -1, 0), Dv(1, 0, 0))}" font-size="${size}" fill="${col}" text-anchor="${anchor}" font-family="ui-monospace,Menlo,monospace" font-weight="${w}" letter-spacing=".03em">${s}</text>`; };
-// texto deitado correndo para +x (rótulos de pino, saindo do header para dentro da placa)
-const txZx = (x, y, z, s, size, col = '#fff', anchor = 'start') => { const o = P(x, y, z);
-  return `<text transform="${txM(o, Dv(1, 0, 0), Dv(0, 1, 0))}" font-size="${size}" fill="${col}" text-anchor="${anchor}" dominant-baseline="middle" font-family="ui-monospace,Menlo,monospace" font-weight="700">${s}</text>`; };
+// texto deitado num plano z = const: U = para onde a leitura corre, V = "para baixo" no papel
+const txt = (x, y, z, s, size, col, U, V, anchor = 'middle', w = 700) => { const o = P(x, y, z);
+  return `<text transform="${txM(o, Dv(...U), Dv(...V))}" font-size="${size}" fill="${col}" text-anchor="${anchor}" dominant-baseline="middle" font-family="ui-monospace,Menlo,monospace" font-weight="${w}" letter-spacing=".03em">${s}</text>`; };
 const traco = (pts, cor, w) => `<path d="${pd(pts, false)}" fill="none" stroke="${cor}" stroke-linecap="round" stroke-linejoin="round" style="stroke-width:${f(w)}"/>`;
 // perna de componente: metal fino com contorno
 const perna = pts => traco(pts, INK, .95 + .5 * INK_K) + traco(pts, '#c9cfd2', .75);
@@ -756,10 +768,11 @@ const caixa = (x0, y0, z0, x1, y1, z1) => [[x0, y0, z0], [x1, y1, z1]];
 const cantos = b => { const o = []; for (const x of [b[0][0], b[1][0]]) for (const y of [b[0][1], b[1][1]]) for (const z of [b[0][2], b[1][2]]) o.push([x, y, z]); return o; };
 
 /* ---------- fios (jumpers dupont) ---------- */
-// arco de a até b: sobe na vertical do pino, curva por cima e desce no outro pino
-function arco(a, b, alto) {
-  const d = Math.hypot(b[0] - a[0], b[1] - a[1]), topo = Math.max(a[2], b[2]) + (alto ?? (4 + d * .085));
-  const c1 = [a[0], a[1], topo], c2 = [b[0], b[1], topo], n = 22, o = [];
+// arco de a até b. da/db: para onde o fio sai de cada ponta (para cima, ou deitado na mesa)
+function arco(a, b, alto, da = [0, 0, 1], db = [0, 0, 1]) {
+  const d = Math.hypot(b[0] - a[0], b[1] - a[1]), h = alto ?? (4 + d * .085), topo = Math.max(a[2], b[2]) + h;
+  const ponta = (p, dir) => dir[2] > .5 ? [p[0], p[1], topo] : addv(addv(p, sclv(dir, 6 + d * .12)), [0, 0, h * .5]);
+  const c1 = ponta(a, da), c2 = ponta(b, db), n = 24, o = [];
   for (let i = 0; i <= n; i++) { const t = i / n, u = 1 - t;
     o.push([0, 1, 2].map(k => u*u*u*a[k] + 3*u*u*t*c1[k] + 3*u*t*t*c2[k] + t*t*t*b[k])); }
   return o;
@@ -775,27 +788,22 @@ function fioSvg(pts, cor, e, ativo) {
 
 /* ---------- a cena ---------- */
 function cena(st, m) {
-  const itens = [];      // { parte, t0, box, svg, fio? }
+  const itens = [];      // { parte, t0, box, svg, base?, fio? }
   const put = (parte, t0, bx, svg, base = false) => itens.push({ parte, t0, box: bx, svg, base });
   const faixa = faixaAcesa(st);
+  const topoZ = vis([0, 0, 1]);
 
   /* protoboard */
   { const b = caixa(PB.x0, PB.y0, ZM, PB.x1, PB.y1, ZP);
     let s = box(PB.x0, PB.y0, ZM, PB.x1, PB.y1, ZP, BRANCO_PB, toneI, 1) + hullInk(cantos(b), 1.8);
-    // canal do meio
-    s += fill(pd(on(PZ(ZP + .01), rectUV(43.2, PB.y0 + 2, 46.8, PB.y1 - 2))), '#d8d2c4');
+    s += fill(pd(on(PZ(ZP + .01), rectUV(PB.x0 + 2, 150.6, PB.x1 - 2, 155.4))), '#d8d2c4');
     // furos: uma linha tracejada por fileira (passo de 2,54 mm)
-    const passo = Math.hypot(...Dv(0, 2.54, 0)), dash = `stroke-dasharray="${f(passo * .42)} ${f(passo * .58)}"`;
-    const fileira = (x, ya, yb) => `<path d="${pd([[x, ya, ZP + .02], [x, yb, ZP + .02]], false)}" stroke="#4a4438" ${dash} style="stroke-width:${f(passo * .42)}" fill="none"/>`;
-    for (const k of ['A','B','C','D','E','F','G','H','I','J']) s += fileira(ROW[k], COL(0) + 1, COL(63) - 1);
-    for (const x of [24, 27, ROW.V5]) s += fileira(x, COL(1) + 1, COL(62) - 1);
-    // trilho de GND da frente: duas metades
-    s += fileira(ROW.GND, COL(1) + 1, COL(31) - 1) + fileira(ROW.GND, COL(33) + 1, COL(62) - 1);
-    // listras dos trilhos (vermelho = +, azul = −); a azul da frente também é cortada no meio
-    const listra = (x, ya, yb, c) => traco([[x, ya, ZP + .02], [x, yb, ZP + .02]], c, .8);
-    s += listra(22.3, 14, 171, '#d9443a') + listra(28.7, 14, 171, '#3b6fd4') + listra(72, 14, 171, '#d9443a');
-    s += listra(65.2, 14, COL(31.6), '#3b6fd4') + listra(65.2, COL(32.4), 171, '#3b6fd4');
-    if (vis([0, 0, 1])) s += txZ(73.6, 150, ZP + .02, '+', 3.2, '#d9443a') + txZ(64, 150, ZP + .02, '−', 3.2, '#3b6fd4');
+    const passo = Math.hypot(...Dv(2.54, 0, 0)), dash = `stroke-dasharray="${f(passo * .42)} ${f(passo * .58)}"`;
+    const fileira = (y, ja, jb) => `<path d="${pd([[COL(ja) - .5, y, ZP + .02], [COL(jb) + .5, y, ZP + .02]], false)}" stroke="#4a4438" ${dash} style="stroke-width:${f(passo * .42)}" fill="none"/>`;
+    for (const k of ['A','B','C','D','E','F','G','H','I','J']) s += fileira(ROW[k], 0, 63);
+    for (const k of ['RP', 'RN', 'LN', 'LP']) s += fileira(ROW[k], 1, 62);
+    const listra = (y, c) => traco([[PB.x0 + 4, y, ZP + .02], [PB.x1 - 4, y, ZP + .02]], c, .8);
+    s += listra(129.6, '#d9443a') + listra(136.4, '#3b6fd4') + listra(173.1, '#3b6fd4') + listra(179.9, '#d9443a');
     put('protoboard', 0, b, s, true); }
 
   /* Arduino Uno */
@@ -803,147 +811,155 @@ function cena(st, m) {
     let s = '';
     for (const [x, y] of [[U.x0 + 3, U.y0 + 3], [U.x1 - 3, U.y0 + 3], [U.x0 + 3, U.y1 - 3], [U.x1 - 3, U.y1 - 3]]) s += cyl(x, y, ZM, U.z0, 1.6, CERAMIC, toneI, .6, 10);
     s += box(U.x0, U.y0, U.z0, U.x1, U.y1, U.z1, PCB_UNO, toneI, 1) + hullInk(cantos(caixa(U.x0, U.y0, U.z0, U.x1, U.y1, U.z1)), 1.8);
-    if (vis([0, 0, 1])) {
-      s += txZ(41, 222, U.z1 + .02, 'ARDUINO', 4.2, '#e8f4fb', 800) + txZ(49.5, 222, U.z1 + .02, 'UNO', 4, '#e8f4fb', 800);
-      const pinZ = (x, y, t, a = 'start') => txZx(x, y, U.z1 + .02, t, 1.5, '#e8f4fb', a);
-      let pins = '';
-      for (let n = 0; n <= 13; n++) pins += pinZ(XD + 2.1, yD(n), n === 9 || n === 10 || n === 3 || n === 5 || n === 6 || n === 11 ? '~' + n : String(n));
-      pins += pinZ(XD + 2.1, UNO.y1 - (40.9 - 6 * 2.54), 'GND');
-      for (const [k, y] of Object.entries(PWR)) pins += pinZ(XP - 2.1, y, k.replace(/[12]$/, ''), 'end');
-      for (let n = 0; n < 6; n++) pins += pinZ(XP - 2.1, yA(n), 'A' + n, 'end');
-      s += pins;
+    if (topoZ) {
+      const z = U.z1 + .02, ao = [1, 0, 0], lado = [0, 1, 0];
+      s += txt(92, 92, z, 'ARDUINO', 4.2, '#e8f4fb', ao, lado, 'middle', 800) + txt(92, 85.5, z, 'UNO', 4, '#e8f4fb', ao, lado, 'middle', 800);
+      // rótulos dos pinos, do header para dentro da placa
+      const dig = (x, t) => txt(x, YD - 2.1, z, t, 1.5, '#e8f4fb', [0, -1, 0], [1, 0, 0], 'start');
+      const pw = (x, t) => txt(x, YP + 2.1, z, t, 1.5, '#e8f4fb', [0, 1, 0], [-1, 0, 0], 'start');
+      for (let n = 0; n <= 13; n++) s += dig(xD(n), [3, 5, 6, 9, 10, 11].includes(n) ? '~' + n : String(n));
+      s += dig(UNO.x1 - (40.9 - 6 * 2.54), 'GND');
+      for (const [k, x] of Object.entries(PWR)) s += pw(x, k.replace(/[12]$/, ''));
+      for (let n = 0; n < 6; n++) s += pw(xA(n), 'A' + n);
     }
     put('arduino', 0, b, s, true);
-    // headers fêmea (pinos com a parte de quem usa cada pino)
-    const header = (x, ya, yb) => { const bb = caixa(x - 1.25, ya, U.z1, x + 1.25, yb, HDR);
-      return { bb, svg: box(x - 1.25, ya, U.z1, x + 1.25, yb, HDR, PRETO, toneI, .8) }; };
-    for (const [x, ya, yb] of [[XD, yD(0) - 1.27, yD(7) + 1.27], [XD, yD(8) - 1.27, yD(8) + 9 * 2.54 + 1.27], [XP, PWR.VIN - 1.27, PWR.IOREF + 2.54 + 1.27], [XP, yA(5) - 1.27, yA(0) + 1.27]]) {
-      const h = header(x, ya, yb); let s2 = h.svg;
-      if (vis([0, 0, 1])) for (let y = ya + 1.27; y < yb; y += 2.54) s2 += fill(pd(on(PZ(HDR + .02), rectUV(x - .55, y - .55, x + .55, y + .55))), '#0d0c0b');
-      put('arduino', .05, h.bb, s2);
-    }
+    // headers fêmea
+    const header = (y, xa, xb) => { let h = box(xa, y - 1.25, U.z1, xb, y + 1.25, HDR, PRETO, toneI, .8);
+      if (topoZ) for (let x = xa + 1.27; x < xb; x += 2.54) h += fill(pd(on(PZ(HDR + .02), rectUV(x - .55, y - .55, x + .55, y + .55))), '#0d0c0b');
+      put('arduino', .05, caixa(xa, y - 1.25, U.z1, xb, y + 1.25, HDR), h); };
+    header(YD, xD(0) - 1.27, xD(7) + 1.27); header(YD, xD(8) - 1.27, xD(8) + 9 * 2.54 + 1.27);
+    header(YP, PWR.VIN - 1.27, PWR.IOREF + 2.54 + 1.27); header(YP, xA(5) - 1.27, xA(0) + 1.27);
     // ATmega328P com as pernas
-    { let c = box(56, 192, U.z1 + .8, 63.6, 228, U.z1 + 4.4, PRETO, toneI, .9);
-      for (let i = 0; i < 14; i++) { const y = 193.6 + i * 2.54; c += box(55.4, y - .4, U.z1, 56, y + .4, U.z1 + 2.4, METAL, toneI, .4) + box(63.6, y - .4, U.z1, 64.2, y + .4, U.z1 + 2.4, METAL, toneI, .4); }
-      if (vis([0, 0, 1])) c += txZ(59.8, 210, U.z1 + 4.42, 'ATMEGA328P', 1.9, '#bdb7ab', 700);
-      put('arduino', .08, caixa(55.4, 192, U.z1, 64.2, 228, U.z1 + 4.4), c); }
-    put('arduino', .08, caixa(44.5, 234, U.z1, 48.5, 244, U.z1 + 3.6), box(44.5, 234, U.z1, 48.5, 244, U.z1 + 3.6, METAL, toneI, .8));
-    put('arduino', .08, caixa(27, 241.6, U.z1, 39, 260, 17.5), box(27, 241.6, U.z1, 39, 260, 17.5, METAL, toneI, 1) + (vis([0, 1, 0]) ? shape(on(PY(260.02), rectUV(29, U.z1 + 2.5, 37, 15.2)), '#2a2724', .6) : ''));
-    put('arduino', .08, caixa(57, 240, U.z1, 67, 256, 17.6), box(57, 240, U.z1, 67, 256, 17.6, PRETO, toneI, 1) + (vis([0, 1, 0]) ? shape(on(PY(256.02), ellUV(62, 12.4, 3, 3, 18)), '#0d0c0b', .6) : ''));
-    for (const x of [47, 52.6]) put('arduino', .1, caixa(x - 3, 245, U.z1, x + 3, 251, U.z1 + 8), cyl(x, 248, U.z1, U.z1 + 8, 3, matOf('#4a4d55'), toneI, .9, 18));
-    put('arduino', .1, caixa(41, 247, U.z1, 45, 251, U.z1 + 3.4), box(41, 247, U.z1, 45, 251, U.z1 + 2.4, METAL, toneI, .6) + cyl(43, 249, U.z1 + 2.4, U.z1 + 3.4, 1.2, matOf('#d9443a'), toneI, .5, 12));
-    // LEDs da placa: ON sempre; TX pisca quando sai uma linha DADOS
-    const ledPlaca = (x, y, cor, aceso) => box(x - .8, y - 1, U.z1, x + .8, y + 1, U.z1 + .7, aceso ? matOf(cor) : matOf(mix(cor, '#ffffff', .55)), toneI, .4);
-    put('arduino', .1, caixa(28, 222, U.z1, 34, 232, U.z1 + .7), ledPlaca(30, 224, '#ffb020', st.tx) + ledPlaca(30, 227, '#ffb020', false) + ledPlaca(30, 230, '#ffb020', false) + ledPlaca(66, 228, '#43c25c', true));
+    { let c = box(71, 71.7, U.z1 + .8, 107, 79.3, U.z1 + 4.4, PRETO, toneI, .9);
+      for (let i = 0; i < 14; i++) { const x = 72.6 + i * 2.54; c += box(x - .4, 71.1, U.z1, x + .4, 71.7, U.z1 + 2.4, METAL, toneI, .4) + box(x - .4, 79.3, U.z1, x + .4, 79.9, U.z1 + 2.4, METAL, toneI, .4); }
+      if (topoZ) c += txt(89, 75.5, U.z1 + 4.42, 'ATMEGA328P', 1.9, '#bdb7ab', [1, 0, 0], [0, 1, 0]);
+      put('arduino', .08, caixa(71, 71.1, U.z1, 107, 79.9, U.z1 + 4.4), c); }
+    put('arduino', .08, caixa(113, 86.8, U.z1, 123, 90.8, U.z1 + 3.6), box(113, 86.8, U.z1, 123, 90.8, U.z1 + 3.6, METAL, toneI, .8));
+    put('arduino', .08, caixa(120.6, 96.3, U.z1, 139, 108.3, 17.5), box(120.6, 96.3, U.z1, 139, 108.3, 17.5, METAL, toneI, 1) + (vis([1, 0, 0]) ? shape(on(PX(139.02), rectUV(98.3, U.z1 + 2.5, 106.3, 15.2)), '#2a2724', .6) : ''));
+    put('arduino', .08, caixa(119, 68.3, U.z1, 135, 78.3, 17.6), box(119, 68.3, U.z1, 135, 78.3, 17.6, PRETO, toneI, 1) + (vis([1, 0, 0]) ? shape(on(PX(135.02), ellUV(73.3, 12.4, 3, 3, 18)), '#0d0c0b', .6) : ''));
+    for (const y of [88.3, 82.7]) put('arduino', .1, caixa(124, y - 3, U.z1, 130, y + 3, U.z1 + 8), cyl(127, y, U.z1, U.z1 + 8, 3, matOf('#4a4d55'), toneI, .9, 18));
+    put('arduino', .1, caixa(126, 90.3, U.z1, 130, 94.3, U.z1 + 3.4), box(126, 90.3, U.z1, 130, 94.3, U.z1 + 2.4, METAL, toneI, .6) + cyl(128, 92.3, U.z1 + 2.4, U.z1 + 3.4, 1.2, matOf('#d9443a'), toneI, .5, 12));
+    // LEDs da placa: ON sempre; TX pisca quando sai uma linha DADOS; L aceso (como nas fotos)
+    const ledPlaca = (x, y, cor, aceso) => box(x - 1, y - .8, U.z1, x + 1, y + .8, U.z1 + .7, aceso ? matOf(cor) : matOf(mix(cor, '#ffffff', .55)), toneI, .4);
+    put('arduino', .1, caixa(102, 104, U.z1, 110, 107, U.z1 + .7), ledPlaca(103, 105.3, '#ffb020', true) + ledPlaca(106, 105.3, '#ffb020', st.tx) + ledPlaca(109, 105.3, '#ffb020', false));
+    put('arduino', .1, caixa(106, 68.5, U.z1, 108, 70.1, U.z1 + .7), ledPlaca(107, 69.3, '#43c25c', true));
   }
 
   /* cabo: USB do notebook ou fonte 9 V no P4 */
   { const usb = st.energia !== 'fonte';
     if (usb) {
-      put('energia', .12, caixa(28, 260, 7, 38, 271, 17), box(28, 260, 7, 38, 271, 17, CERAMIC, toneI, 1));
-      const c = [[33, 271, 12], [33, 276, 11], [33.6, 280.5, ZM + .9], [33.8, D - .2, ZM + .9], [33.9, D + 1.2, -6]];
-      put('energia', .12, caixa(32, 271, ZM, 36, D, 13), traco(c, INK, 3.8 + 1.2 * INK_K) + traco(c, '#b9b3a6', 3.8));
+      put('energia', .12, caixa(139, 97.3, 7, 150, 107.3, 17), box(139, 97.3, 7, 150, 107.3, 17, PRETO, toneI, 1));
+      const c = [[150, 102.3, 12], [156, 102.3, 11], [161, 101, ZM + 1.9], [W - .2, 98, ZM + 1.9], [W + 1.2, 98, -6]];
+      put('energia', .12, caixa(150, 96, ZM, W, 104, 13), traco(c, INK, 4.2 + 1.2 * INK_K) + traco(c, '#3a3632', 4.2));
     } else {
-      put('energia', .12, caixa(58.8, 256, 9.2, 65.2, 268, 16), rod([62, 256, 12.6], [62, 262, 12.6], 2.8, matOf('#8f989b'), toneI, .8) + rod([62, 262, 12.6], [62, 268, 12.6], 3.4, PRETO, toneI, 1));
-      const c = [[62, 268, 12.6], [62, 274, 11], [62.4, 279, ZM + .9], [62.6, D - .2, ZM + .9], [62.7, D + 1.2, -6]];
-      put('energia', .12, caixa(60, 268, ZM, 64, D, 13), traco(c, INK, 3.6 + 1.2 * INK_K) + traco(c, '#3a3632', 3.6));
+      put('energia', .12, caixa(135, 70.1, 9.2, 147, 76.5, 16), rod([135, 73.3, 12.4], [141, 73.3, 12.4], 2.8, matOf('#8f989b'), toneI, .8) + rod([141, 73.3, 12.4], [147, 73.3, 12.4], 3.4, PRETO, toneI, 1));
+      const c = [[147, 73.3, 12.4], [153, 73.3, 11], [158, 74, ZM + 1.9], [W - .2, 76, ZM + 1.9], [W + 1.2, 76, -6]];
+      put('energia', .12, caixa(147, 70, ZM, W, 78, 13), traco(c, INK, 3.6 + 1.2 * INK_K) + traco(c, '#3a3632', 3.6));
     } }
 
-  /* LEDs e resistores */
+  /* LEDs (numa metade) e resistores atravessando o canal */
   LEDS.forEach((l, i) => {
-    const y = COL(l.j), t0 = .3 + i * .035;
-    // resistor de 330 Ω deitado sobre o canal: laranja, laranja, marrom, dourado
-    { const zr = ZP + 3; let s = perna([[42, y, zr], [ROW.D, y, zr], [ROW.D, y, ZP]]) + perna([[48.3, y, zr], [ROW.G, y, zr], [ROW.G, y, ZP]]);
-      const seg = [[42, 42.9, '#d8bf8c'], [42.9, 43.5, '#f08c2e'], [43.5, 44.1, '#d8bf8c'], [44.1, 44.7, '#f08c2e'], [44.7, 45.3, '#d8bf8c'], [45.3, 45.9, '#8a5a2b'], [45.9, 47, '#d8bf8c'], [47, 47.5, '#c9a227'], [47.5, 48.3, '#d8bf8c']];
-      const vira = !vis([1, 0, 0]); const ordem = vira ? seg.slice().reverse() : seg;
-      for (const [a, b2, c] of ordem) s += rod([a, y, zr], [b2, y, zr], 1.2, matOf(c), toneI, .5, 1.2, 12);
-      put(l.id, t0, caixa(ROW.D, y - 1.3, ZP, ROW.G, y + 1.3, zr + 1.2), s); }
-    // LED: anodo na fileira I, catodo dobrado até o trilho de GND
-    { const x = 61.7, z0 = ZP + 5, aceso = faixa === i + 1 && !(i === 5 && st.piscaOff);
-      let s = perna([[x - 1.27, y, z0], [x - 1.27, y, ZP + 2.4], [ROW.I, y, ZP + 2.4], [ROW.I, y, ZP]]) + perna([[x + 1.27, y, z0], [x + 1.27, y, ZP + 1.6], [ROW.GND, y, ZP + 1.6], [ROW.GND, y, ZP]]);
+    const x = COL(l.j), t0 = .3 + i * .035;
+    // resistor de 330 Ω com as pernas em arco: laranja, laranja, marrom, dourado
+    { const zr = ZP + 4.2; let s = perna([[x, ROW.D, ZP], [x, ROW.D, zr - 1], [x, 150.2, zr]]) + perna([[x, 156.2, zr], [x, ROW.G, zr - 1], [x, ROW.G, ZP]]);
+      const seg = [[150.2, 151, '#d8bf8c'], [151, 151.6, '#f08c2e'], [151.6, 152.2, '#d8bf8c'], [152.2, 152.8, '#f08c2e'], [152.8, 153.4, '#d8bf8c'], [153.4, 154, '#8a5a2b'], [154, 155, '#d8bf8c'], [155, 155.5, '#c9a227'], [155.5, 156.2, '#d8bf8c']];
+      const ordem = vis([0, 1, 0]) ? seg : seg.slice().reverse();
+      for (const [a, b2, c] of ordem) s += rod([x, a, zr], [x, b2, zr], 1.2, matOf(c), toneI, .5, 1.2, 12);
+      put(l.id, t0, caixa(x - 1.3, ROW.D, ZP, x + 1.3, ROW.G, zr + 1.2), s); }
+    // LED: anodo na fileira H (coluna j), catodo na coluna ao lado
+    { const xc = x - 1.27, y = ROW.H, z0 = ZP + 5, aceso = faixa === i + 1 && !(i === 5 && st.piscaOff);
+      let s = perna([[x, y, z0], [x, y, ZP]]) + perna([[x - 2.54, y, z0], [x - 2.54, y, ZP]]);
       const corpo = aceso ? matOf(l.cor) : { l: mix(l.cor, '#ffffff', .5), m: mix(l.cor, '#ffffff', .38), d: mix(l.cor, '#8a8476', .35) };
-      if (aceso) { const c = P(x, y, z0 + 5); s += `<circle cx="${f(c[0])}" cy="${f(c[1])}" r="${f(9 * INK_K)}" fill="url(#brilho${i})"/>`; }
-      s += cyl(x, y, z0, z0 + .9, 2.9, corpo, toneI, .7, 18) + cyl(x, y, z0 + .9, z0 + 5, 2.5, corpo, toneI, .8, 18);
-      const aneis = [0, 30, 55, 75, 88].map(a => on(PZ(z0 + 5 + 2.5 * Math.sin(a * Math.PI / 180)), ellUV(x, y, 2.5 * Math.cos(a * Math.PI / 180), 2.5 * Math.cos(a * Math.PI / 180), 18)));
+      if (aceso) { const c = P(xc, y, z0 + 5); s += `<circle cx="${f(c[0])}" cy="${f(c[1])}" r="${f(9 * INK_K)}" fill="url(#brilho${i})"/>`; }
+      s += cyl(xc, y, z0, z0 + .9, 2.9, corpo, toneI, .7, 18) + cyl(xc, y, z0 + .9, z0 + 5, 2.5, corpo, toneI, .8, 18);
+      const aneis = [0, 30, 55, 75, 88].map(a => on(PZ(z0 + 5 + 2.5 * Math.sin(a * Math.PI / 180)), ellUV(xc, y, 2.5 * Math.cos(a * Math.PI / 180), 2.5 * Math.cos(a * Math.PI / 180), 18)));
       for (let k = 0; k < aneis.length - 1; k++) s += loft(aneis[k], aneis[k + 1], n => toneI(n, corpo));
-      s += fill(pd(aneis[aneis.length - 1]), corpo.l) + hullInk([...on(PZ(z0), ellUV(x, y, 2.9, 2.9, 12)), ...aneis[aneis.length - 1], [x, y, z0 + 7.5]], 1);
-      const brilho = P(x - .9, y + .9, z0 + 5.4); s += `<circle cx="${f(brilho[0])}" cy="${f(brilho[1])}" r="${f(.7)}" fill="#fff" opacity=".8"/>`;
-      put(l.id, t0 + .02, caixa(ROW.I, y - 2.9, ZP, ROW.GND, y + 2.9, z0 + 7.5), s); }
+      s += fill(pd(aneis[aneis.length - 1]), corpo.l) + hullInk([...on(PZ(z0), ellUV(xc, y, 2.9, 2.9, 12)), ...aneis[aneis.length - 1], [xc, y, z0 + 7.5]], 1);
+      const brilho = P(xc - .9, y + .9, z0 + 5.4); s += `<circle cx="${f(brilho[0])}" cy="${f(brilho[1])}" r="${f(.7)}" fill="#fff" opacity=".8"/>`;
+      put(l.id, t0 + .02, caixa(xc - 2.9, y - 2.9, ZP, xc + 2.9, y + 2.9, z0 + 7.5), s); }
   });
 
-  /* buzzer: + na fileira E (vai ao D8), − na fileira F (jumper ao GND) */
-  { const x = 45, y = yBZ, toca = faixa === 6;
+  /* buzzer atravessando o canal: + na fileira E (vai ao D8), − na fileira F */
+  { const x = COL(JBZ), y = 153, toca = faixa === 6;
     let s = cyl(x, y, ZP, ZP + 9.5, 6, PRETO, toneI, 1.2, 28);
     s += fill(pd(on(PZ(ZP + 9.52), ellUV(x, y, 1.3, 1.3, 14))), '#0d0c0b');
-    if (vis([0, 0, 1])) s += txZ(x - 3.4, y + .2, ZP + 9.52, '+', 3, '#e8e2d4');
-    if (toca && !st.piscaOff) { for (const r of [8.5, 11.5]) s += `<path d="${pd(on(PZ(ZP + 12), arcUV(x, y, r, 200, 340, 14)), false)}" fill="none" stroke="#e04a3c" style="stroke-width:${f(.9 * INK_K)}"/>`; }
+    if (topoZ) s += txt(x, y - 3.4, ZP + 9.52, '+', 3, '#e8e2d4', [1, 0, 0], [0, 1, 0]);
+    if (toca && !st.piscaOff) { for (const r of [8.5, 11.5]) s += `<path d="${pd(on(PZ(ZP + 12), arcUV(x, y, r, 110, 250, 14)), false)}" fill="none" stroke="#e04a3c" style="stroke-width:${f(.9 * INK_K)}"/>`; }
     put('buzzer', .5, caixa(x - 6, y - 6, ZP, x + 6, y + 6, ZP + 9.5), s); }
 
-  /* HC-SR04 em pé nos 4 pinos da fileira F, sensores para a frente */
-  { const { y, x0, x1, z0, z1 } = HC, b = caixa(x0, y - 22.5, ZP, 61, y + 22.5, z1);
-    const zc = z0 + 10, ys = [y + 13, y - 13], frente = vis([1, 0, 0]);
+  /* HC-SR04 em pé na mesa, apoiado nos conectores dos 4 pinos (dobrados para trás) */
+  { const { x0, x1, y, z0, z1 } = HC, zc = z0 + 10, ys = [y + 13, y - 13], frente = vis([1, 0, 0]);
     const placa = () => { let s = '';
-      for (const py of HC.pinos) s += box(48.1, py - .35, ZP, 48.8, py + .35, z0, METAL, toneI, .4);
-      s += box(x0 - .6, HC.pinos[3] - 1.27, z0, x0, HC.pinos[0] + 1.27, z0 + 2.5, PRETO, toneI, .5);
+      for (const py of HC.pinos) { s += perna([[x0 + .8, py, z0 + .3], [x0 + .8, py, ZM + 1.3], [31.5, py, ZM + 1.3]]); s += box(24.5, py - 1.25, ZM, 31.5, py + 1.25, ZM + 2.6, PRETO, toneI, .6); }
       s += box(x0, y - 22.5, z0, x1, y + 22.5, z1, PCB_AZUL, toneI, 1);
-      if (frente) { s += tx(x1 + .02, y, z1 - 3, 'HC-SR04', 2.6, '#eaf2ff') + tx(x1 + .02, y, z0 + 1.6, 'VCC TRIG ECHO GND', 1.25, '#eaf2ff', 600); }
+      if (frente) s += tx(x1 + .02, y, z1 - 3, 'HC-SR04', 2.6, '#eaf2ff') + tx(x1 + .02, y, z0 + 1.6, 'VCC TRIG ECHO GND', 1.25, '#eaf2ff', 600);
       return s; };
     const sensores = () => ys.map(yc => {
-      let s = rod([x1, yc, zc], [57, yc, zc], 8, METAL, toneI, 1.1, 8, 24);
-      if (frente) { s += fill(pd(on(PX(57.02), ellUV(yc, zc, 6.4, 6.4, 24))), '#3c3b39') + ink(pd(on(PX(57.03), ellUV(yc, zc, 6.4, 6.4, 24))), .6);
-        let malha = ''; for (let k = -4; k <= 4; k += 2) malha += pd([[57.04, yc + k, zc - Math.sqrt(36 - k * k)], [57.04, yc + k, zc + Math.sqrt(36 - k * k)]], false);
+      let s = rod([x1, yc, zc], [49.6, yc, zc], 8, METAL, toneI, 1.1, 8, 24);
+      if (frente) { s += fill(pd(on(PX(49.62), ellUV(yc, zc, 6.4, 6.4, 24))), '#3c3b39') + ink(pd(on(PX(49.63), ellUV(yc, zc, 6.4, 6.4, 24))), .6);
+        let malha = ''; for (let k = -4; k <= 4; k += 2) malha += pd([[49.64, yc + k, zc - Math.sqrt(36 - k * k)], [49.64, yc + k, zc + Math.sqrt(36 - k * k)]], false);
         s += `<path d="${malha}" stroke="#6f6c66" fill="none" stroke-width=".35"/>`; }
       return s; }).join('');
-    put('hcsr04', .55, b, frente ? placa() + sensores() : sensores() + placa()); }
+    put('hcsr04', .55, caixa(24.5, y - 22.5, ZM, 49.6, y + 22.5, z1), frente ? placa() + sensores() : sensores() + placa()); }
 
   /* módulo LM393 do sensor de chuva, na mesa */
-  { const M = MOD, b = caixa(M.x0, M.y0, ZM, M.x1, M.y1, 13);
+  { const M = MOD;
     put('modulo', .6, caixa(M.x0, M.y0, ZM, M.x1, M.y1, M.z1), box(M.x0, M.y0, ZM, M.x1, M.y1, M.z1, PCB_MOD, toneI, 1), true);
-    let s = box(95, 163, M.z1, 101, 169, M.z1 + 5, matOf('#2c6bd6'), toneI, .8) + cyl(98, 166, M.z1 + 5, M.z1 + 5.6, 1.6, CERAMIC, toneI, .6, 14);
-    s += box(100.5, 154.5, M.z1, 104.5, 160, M.z1 + 1.6, PRETO, toneI, .6);
-    s += box(102.5, 171, M.z1, 104, 173, M.z1 + .7, matOf('#e04a3c'), toneI, .4);
-    for (const x of [95.2, 97.7, 100.3, 102.8]) s += box(x - .35, 180.8 - .35, M.z1, x + .35, 180.8 + .35, M.z1 + 6, METAL, toneI, .4);
-    for (const x of [98.8, 101.3]) s += box(x - .35, 151.6 - .35, M.z1, x + .35, 151.6 + .35, M.z1 + 6, METAL, toneI, .4);
-    if (vis([0, 0, 1])) { s += txZ(99, 176.6, M.z1 + .02, 'VCC GND DO AO', 1.25, '#eaf2ff', 600); s += txZ(99, 153.6, M.z1 + .02, 'LM393', 1.6, '#eaf2ff', 700); }
-    put('modulo', .6, caixa(M.x0, M.y0, M.z1, M.x1, M.y1, 13), s); }
+    let s = box(153, 24, M.z1, 159, 30, M.z1 + 5, matOf('#2c6bd6'), toneI, .8) + cyl(156, 27, M.z1 + 5, M.z1 + 5.6, 1.6, CERAMIC, toneI, .6, 14);
+    s += box(155, 33, M.z1, 160.5, 37, M.z1 + 1.6, PRETO, toneI, .6);
+    s += box(161, 20, M.z1, 162.6, 21.6, M.z1 + .7, matOf('#43c25c'), toneI, .4) + box(161, 16, M.z1, 162.6, 17.6, M.z1 + .7, matOf('#43c25c'), toneI, .4);
+    // 4 pinos deitados para o lado do Uno, 2 pinos para a placa do outro lado
+    for (const x of M.pinos) s += box(x - .35, M.y1, M.z1 - .7, x + .35, M.y1 + 3, M.z1 - .1, METAL, toneI, .4) + box(x - 1.25, M.y1 + 3, ZM, x + 1.25, M.y1 + 10, ZM + 2.6, PRETO, toneI, .6);
+    for (const x of [155.8, 158.3]) s += box(x - .35, M.y0 - 3, M.z1 - .7, x + .35, M.y0, M.z1 - .1, METAL, toneI, .4) + box(x - 1.25, M.y0 - 10, ZM, x + 1.25, M.y0 - 3, ZM + 2.6, PRETO, toneI, .6);
+    if (topoZ) s += txt(156, 41.6, M.z1 + .02, 'VCC GND DO AO', 1.2, '#eaf2ff', [1, 0, 0], [0, 1, 0], 'middle', 600);
+    put('modulo', .6, caixa(M.x0, M.y0 - 10, ZM, M.x1, M.y1 + 10, 13), s); }
 
-  /* placa de chuva YL-83, com os dois pentes de trilhas */
-  { const Q = PLACA, b = caixa(Q.x0, Q.y0, ZM, Q.x1, Q.y1, Q.z1 + 6);
+  /* placa de chuva (vermelha, com as trilhas em pente), pinos para a frente */
+  { const Q = PLACA;
     let s = box(Q.x0, Q.y0, ZM, Q.x1, Q.y1, Q.z1, PCB_PLACA, toneI, 1);
-    let pinos = '';
-    if (vis([0, 0, 1])) { const z = Q.z1 + .02; let t = '';
-      t += pd([[98.5, Q.y0 + 3, z], [98.5, Q.y1 - 6, z]], false) + pd([[133.5, Q.y0 + 3, z], [133.5, Q.y1 - 6, z]], false);
-      for (let k = 0; k < 11; k++) { const y = Q.y0 + 4.5 + k * 4; t += k % 2 ? pd([[98.5, y, z], [131, y, z]], false) : pd([[101, y, z], [133.5, y, z]], false); }
-      s += `<path d="${t}" fill="none" stroke="#dfe3e4" stroke-linecap="round" style="stroke-width:1.1"/>`;
-      s += txZ(116, Q.y1 - 3.6, z, 'YL-83', 1.8, '#eaf2ff', 700); }
-    for (const x of [114.7, 117.3]) pinos += box(x - .35, 143.6 - .35, Q.z1, x + .35, 143.6 + .35, Q.z1 + 6, METAL, toneI, .4);
+    if (topoZ) { const z = Q.z1 + .02; let t = '';
+      t += pd([[Q.x0 + 3, Q.y0 + 3, z], [Q.x1 - 6, Q.y0 + 3, z]], false) + pd([[Q.x0 + 3, Q.y1 - 3, z], [Q.x1 - 6, Q.y1 - 3, z]], false);
+      for (let k = 0; k < 11; k++) { const x = Q.x0 + 4.5 + k * 3.2; t += k % 2 ? pd([[x, Q.y0 + 3, z], [x, Q.y1 - 6, z]], false) : pd([[x, Q.y0 + 6, z], [x, Q.y1 - 3, z]], false); }
+      s += `<path d="${t}" fill="none" stroke="#e7c9a0" stroke-linecap="round" style="stroke-width:1.1"/>`;
+      s += txt(Q.x0 + 22, Q.y1 - 1.4, z, 'Raindrops', 1.6, '#f3dcc2', [1, 0, 0], [0, 1, 0]); }
     put('placa', .62, caixa(Q.x0, Q.y0, ZM, Q.x1, Q.y1, Q.z1), s, true);
-    put('placa', .62, caixa(114, 143, Q.z1, 118, 144.3, Q.z1 + 6), pinos); }
+    let p = '';
+    for (const y of [38.7, 41.3]) p += box(Q.x1, y - .35, Q.z1 - .7, Q.x1 + 3, y + .35, Q.z1 - .1, METAL, toneI, .4) + box(Q.x1 + 3, y - 1.25, ZM, Q.x1 + 10, y + 1.25, ZM + 2.6, PRETO, toneI, .6);
+    put('placa', .62, caixa(Q.x1, 37, ZM, Q.x1 + 10, 43, ZM + 2.6), p); }
 
-  /* fios: [parte, de, até, cor, ativo?] */
-  const furo = (x, y) => [x, y, ZP], hdr = (x, y) => [x, y, HDR], pinoMod = (x, y) => [x, y, MOD.z1 + 4];
+  /* fios */
+  const furo = (x, y) => [x, y, ZP], hdr = (x, y) => [x, y, HDR];
+  const deitado = (p, dir) => ({ p, dir });          // ponta de conector deitado na mesa
   const fios = [];
-  LEDS.forEach((l, i) => fios.push([l.id, hdr(XD, yD(l.pino)), furo(ROW.A, COL(l.j)), l.fio, faixa === i + 1]));
-  fios.push(['buzzer', hdr(XD, yD(8)), furo(ROW.A, yBZ), '#8e5cc9', faixa === 6]);
-  fios.push(['buzzer', furo(ROW.H, yBZ), furo(ROW.GND, yBZ), '#2a2a2a', false, 3]);
-  fios.push(['hcsr04', hdr(XD, yD(9)), furo(ROW.J, HC.pinos[1]), '#2f6fd6', st.vivo]);
-  fios.push(['hcsr04', hdr(XD, yD(10)), furo(ROW.J, HC.pinos[2]), '#38b6d6', st.vivo]);
-  fios.push(['hcsr04', furo(ROW.I, HC.pinos[0]), furo(ROW.V5, HC.pinos[0]), '#d62f2f', false, 3]);
-  fios.push(['hcsr04', furo(ROW.I, HC.pinos[3]), furo(ROW.GND, HC.pinos[3]), '#2a2a2a', false, 3]);
-  fios.push(['trilhos', hdr(XP, PWR['5V']), furo(ROW.V5, COL(2)), '#d62f2f', false]);
-  fios.push(['trilhos', hdr(XP, PWR.GND1), furo(ROW.GND, COL(3)), '#2a2a2a', false]);
-  fios.push(['jumper', furo(ROW.GND, COL(30.5)), furo(ROW.GND, COL(33.5)), '#2a2a2a', false, 4]);
-  fios.push(['modulo', pinoMod(95.2, 180.8), furo(ROW.V5, COL(5.5)), '#d62f2f', false]);
-  fios.push(['modulo', pinoMod(97.7, 180.8), furo(ROW.GND, COL(7.5)), '#2a2a2a', false]);
-  fios.push(['modulo', pinoMod(102.8, 180.8), hdr(XP, yA(0)), '#e9e3d3', st.vivo]);
-  fios.push(['placa', pinoMod(98.8, 151.6), [114.7, 143.6, PLACA.z1 + 4], '#9a9a9a', false, 6]);
-  fios.push(['placa', pinoMod(101.3, 151.6), [117.3, 143.6, PLACA.z1 + 4], '#7a7a7a', false, 7]);
-  fios.forEach(([parte, a, b2, cor, ativo, alto], i) => {
-    const t0 = .7 + i * .014, e = clamp01((st.build - t0) / .14);
+  const fio = (parte, a, b, cor, ativo = false, alto) => fios.push({ parte, a, b, cor, ativo, alto });
+  LEDS.forEach((l, i) => {
+    fio(l.id, hdr(xD(l.pino), YD), furo(COL(l.j), ROW.B), l.fio, faixa === i + 1);
+    fio(l.id, furo(COL(l.j) - 2.54, ROW.J), furo(COL(l.j) - 2.54, ROW.LN), ['#e8a0b0', '#b07a5a', '#f08c2e'][i % 3], false, 3);
+  });
+  fio('buzzer', hdr(xD(8), YD), furo(COL(JBZ), ROW.B), '#8e5cc9', faixa === 6);
+  fio('buzzer', furo(COL(JBZ), ROW.I), furo(COL(JBZ), ROW.LN), '#2a2a2a', false, 3);
+  fio('trilhos', hdr(PWR['5V'], YP), furo(COL(30), ROW.RP), '#d62f2f');
+  fio('trilhos', hdr(PWR.GND1, YP), furo(COL(28), ROW.RN), '#2a2a2a');
+  fio('jumper', furo(COL(60), ROW.RN), furo(COL(60), ROW.LN), '#2f6fd6', false, 7);
+  const hcPonta = k => deitado([24.5, HC.pinos[k], ZM + 1.3], [-1, 0, 0]);
+  fio('hcsr04', hcPonta(0), furo(COL(4), ROW.RP), '#e9e3d3');
+  fio('hcsr04', hcPonta(1), hdr(xD(9), YD), '#f2c12e', st.vivo);
+  fio('hcsr04', hcPonta(2), hdr(xD(10), YD), '#2f9e44', st.vivo);
+  fio('hcsr04', hcPonta(3), furo(COL(6), ROW.RN), '#8a8a8a');
+  const modPonta = k => deitado([MOD.pinos[k], MOD.y1 + 10, ZM + 1.3], [0, 1, 0]);
+  fio('modulo', modPonta(0), furo(COL(50), ROW.RP), '#e04a3c');
+  fio('modulo', modPonta(1), furo(COL(52), ROW.RN), '#b07a5a');
+  fio('modulo', modPonta(3), hdr(xA(0), YP), '#f08c7a', st.vivo);
+  fio('placa', deitado([PLACA.x1 + 10, 38.7, ZM + 1.3], [1, 0, 0]), deitado([155.8, MOD.y0 - 10, ZM + 1.3], [0, -1, 0]), '#e8a0b0', false, 4);
+  fio('placa', deitado([PLACA.x1 + 10, 41.3, ZM + 1.3], [1, 0, 0]), deitado([158.3, MOD.y0 - 10, ZM + 1.3], [0, -1, 0]), '#b07a5a', false, 4);
+  fios.forEach(({ parte, a, b: b2, cor, ativo, alto }, i) => {
+    const t0 = .7 + i * (.15 / fios.length), e = clamp01((st.build - t0) / .14);
     if (e <= 0) return;
-    const pa = addv(a, [0, 0, 6]), pb = addv(b2, [0, 0, 6]), pts = arco(pa, pb, alto);
-    itens.push({ parte, t0, fio: true, box: caixa(a[0] - 1.3, a[1] - 1.3, a[2], a[0] + 1.3, a[1] + 1.3, a[2] + 6), svg: capa(a) });
-    if (e > .9) itens.push({ parte, t0, fio: true, box: caixa(b2[0] - 1.3, b2[1] - 1.3, b2[2], b2[0] + 1.3, b2[1] + 1.3, b2[2] + 6), svg: capa(b2) });
+    // ponta em pé (pino da protoboard ou header): capa dupont de 6 mm; ponta deitada: sai do conector
+    const ponta = q => q.dir ? { p: q.p, dir: q.dir, capa: false } : { p: addv(q, [0, 0, 6]), dir: [0, 0, 1], capa: true, base: q };
+    const pa = ponta(a), pb = ponta(b2), pts = arco(pa.p, pb.p, alto, pa.dir, pb.dir);
+    if (pa.capa) itens.push({ parte, t0, fio: true, box: caixa(pa.base[0] - 1.3, pa.base[1] - 1.3, pa.base[2], pa.base[0] + 1.3, pa.base[1] + 1.3, pa.base[2] + 6), svg: capa(pa.base) });
+    if (pb.capa && e > .9) itens.push({ parte, t0, fio: true, box: caixa(pb.base[0] - 1.3, pb.base[1] - 1.3, pb.base[2], pb.base[0] + 1.3, pb.base[1] + 1.3, pb.base[2] + 6), svg: capa(pb.base) });
     const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), zs = pts.map(p => p[2]);
     itens.push({ parte, t0, fio: true, box: [[Math.min(...xs), Math.min(...ys), Math.min(...zs)], [Math.max(...xs), Math.max(...ys), Math.max(...zs)]], svg: fioSvg(pts, cor, e, ativo) });
   });
@@ -974,7 +990,7 @@ function cena(st, m) {
   const apareceu = t0 => clamp01((st.build - t0) / .14);
   s += sombra(caixa(PB.x0, PB.y0, ZM, PB.x1, PB.y1, ZP), apareceu(0));
   s += sombra(caixa(UNO.x0, UNO.y0, ZM, UNO.x1, UNO.y1, UNO.z1 + 4), apareceu(0));
-  s += sombra(caixa(HC.x0, HC.y - 22.5, ZP, 57, HC.y + 22.5, HC.z1), .6 * apareceu(.55));
+  s += sombra(caixa(HC.x0, HC.y - 22.5, ZM, 49.6, HC.y + 22.5, HC.z1), .6 * apareceu(.55));
   s += sombra(caixa(MOD.x0, MOD.y0, ZM, MOD.x1, MOD.y1, MOD.z1 + 3), apareceu(.6));
   s += sombra(caixa(PLACA.x0, PLACA.y0, ZM, PLACA.x1, PLACA.y1, PLACA.z1), apareceu(.62));
 
@@ -988,16 +1004,16 @@ function cena(st, m) {
 /* ---------- rótulos: pílula com um ponto no lugar da peça ---------- */
 let escalaRotulo = 1;   // largura da viewBox atual / largura original (o zoom não aumenta os rótulos)
 const ROTULOS = [
-  { parte: 'arduino', at: [44, 205, UNO.z1], texto: 'ARDUINO UNO', dx: -46, dy: 34 },
-  { parte: 'energia', at: [33, 266, 17], texto: 'USB OU FONTE 9 V', dx: -14, dy: -34 },
-  { parte: 'protoboard', at: [74, 14, ZP], texto: 'PROTOBOARD', dx: 36, dy: 18 },
-  { parte: 'hcsr04', at: [49.2, HC.y - 10, HC.z1], texto: 'HC-SR04', dx: 30, dy: -26 },
-  { parte: 'buzzer', at: [45, yBZ, ZP + 9.5], texto: 'BUZZER · D8', dx: -8, dy: -40 },
-  { parte: 'led3', at: [61.7, COL(15), ZP + 12], texto: 'LEDS · D7 A D2', dx: 4, dy: -46 },
-  { parte: 'led1', at: [45, COL(5), ZP + 4], texto: '330 Ω', dx: -30, dy: -30 },
-  { parte: 'jumper', at: [ROW.GND, COL(32), ZP + 7], texto: 'JUMPER GND', dx: 44, dy: 10 },
-  { parte: 'modulo', at: [99, 166, MOD.z1 + 5], texto: 'MÓDULO · A0', dx: 26, dy: 22 },
-  { parte: 'placa', at: [116, 119, PLACA.z1], texto: 'PLACA DE CHUVA', dx: 30, dy: 22 },
+  { parte: 'arduino', at: [96, 92, UNO.z1], texto: 'ARDUINO UNO', dx: 46, dy: -58 },
+  { parte: 'energia', at: [145, 102.3, 17], texto: 'USB OU FONTE 9 V', dx: 34, dy: 34 },
+  { parte: 'protoboard', at: [PB.x1, PB.y1, ZP], texto: 'PROTOBOARD', dx: -40, dy: 26 },
+  { parte: 'hcsr04', at: [37.6, HC.y, HC.z1], texto: 'HC-SR04', dx: -40, dy: -26 },
+  { parte: 'buzzer', at: [COL(JBZ), 153, ZP + 9.5], texto: 'BUZZER · D8', dx: -86, dy: 22 },
+  { parte: 'led3', at: [COL(34) - 1.27, ROW.H, ZP + 12], texto: 'LEDS · D7 A D2', dx: -74, dy: -34 },
+  { parte: 'led1', at: [COL(46), 153, ZP + 5], texto: '330 Ω', dx: -74, dy: -6 },
+  { parte: 'jumper', at: [COL(60), 155, ZP + 12], texto: 'JUMPER GND', dx: -96, dy: 26 },
+  { parte: 'modulo', at: [156, 27, MOD.z1 + 5], texto: 'MÓDULO · A0', dx: 24, dy: 30 },
+  { parte: 'placa', at: [35, 40, PLACA.z1], texto: 'PLACA DE CHUVA', dx: 40, dy: -30 },
 ];
 function rotulos(st, foco) {
   const alfa = clamp01((st.build - .95) / .05);
@@ -1034,6 +1050,7 @@ const ui = mountFigure({
   scene: cena,
   buttons: [
     { label: 'Montar de novo', onClick: (st, ui) => montar(st, ui) },
+    { label: 'Vista de frente', onClick: (st, ui) => ui.camTo(...VISTA) },
     { label: 'LEDs', choices: st => [
         { label: st.faixaVivo ? `Ao vivo (faixa ${st.faixaVivo})` : 'Ao vivo (sem dados)', current: st.modo === 'vivo', onClick: st => { st.modo = 'vivo'; } },
         ...[1, 2, 3, 4, 5, 6].map(n => ({ label: `Faixa ${n}`, current: st.modo === n, onClick: st => { st.modo = n; } })) ] },
@@ -1053,6 +1070,9 @@ const ui = mountFigure({
 });
 
 /* ---------- dica ao passar o mouse, ficha ao clicar, aproximar ---------- */
+// a vista inicial olha a mesa de frente, como nas fotos da montagem (a USB vem para quem olha)
+const VISTA = [22, 44];
+{ const q = new URLSearchParams(location.search); if (!q.has('yaw') && !q.has('pitch')) { setCam(...VISTA); ui.render(); } }
 const svgEl = document.getElementById('fig'), palco = document.querySelector('.stage');
 const VB_ORIGINAL = +svgEl.getAttribute('viewBox').split(' ')[2];
 const dica = document.createElement('div'); dica.className = 'dica'; palco.appendChild(dica);

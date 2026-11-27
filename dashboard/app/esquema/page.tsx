@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Ceu } from "@/components/Ceu";
+import { IconePeca } from "@/components/IconesCircuito";
 import { Topo } from "@/components/Topo";
 import { useModoSimulado } from "@/hooks/useModoSimulado";
 import { useSensorStream } from "@/hooks/useSensorStream";
@@ -99,11 +100,11 @@ export default function Esquema() {
                       onFocus={() => passar(p.id)}
                       onClick={() => escolher(p.id)}
                       aria-pressed={selecao === p.id}
-                      className={`flex w-full items-start gap-3 rounded-xl px-2 py-1.5 text-left transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-texto ${
+                      className={`flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-texto ${
                         ativo ? "bg-white/80" : "hover:bg-white/50"
                       }`}
                     >
-                      <span className="mt-[5px] h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-texto/30" style={{ background: p.cor }} aria-hidden />
+                      <IconePeca id={p.id} cor={p.cor} />
                       <span className="min-w-0 flex-1">
                         <span className="block text-[13px] font-medium text-texto 2xl:text-[14px]">{p.nome}</span>
                         <span className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-[11.5px] text-texto-2 2xl:text-[12.5px]">
