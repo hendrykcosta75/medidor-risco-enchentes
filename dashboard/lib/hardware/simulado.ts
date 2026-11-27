@@ -43,8 +43,12 @@ export class HardwareSimulado implements FonteHardware {
     };
   }
 
+  /** Como o Serial.read() do sketch: cada caractere é um comando ("aa" = dois). */
   enviar(comando: string) {
-    const c = comando.trim().toLowerCase()[0];
+    for (const c of comando.trim().toLowerCase()) this.comando(c);
+  }
+
+  private comando(c: string) {
     if (!c) return;
     this.fila(async () => {
       if (c === "l") {

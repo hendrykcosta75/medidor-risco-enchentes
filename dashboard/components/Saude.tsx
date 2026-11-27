@@ -26,6 +26,23 @@ function Botao({ children, onClick, ativo = false, titulo, submit = false }: { c
   );
 }
 
+/** Interruptor liga/desliga (role="switch"). */
+function Interruptor({ ligado, aoMudar, rotulo }: { ligado: boolean; aoMudar(): void; rotulo: string }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={ligado}
+      aria-label={rotulo}
+      title={rotulo}
+      onClick={aoMudar}
+      className={`relative h-7 w-12 shrink-0 rounded-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agua ${ligado ? "bg-texto" : "bg-texto/15"}`}
+    >
+      <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow-[0_1px_3px_rgb(16_42_84/0.35)] transition-[left] duration-150 ${ligado ? "left-[22px]" : "left-0.5"}`} />
+    </button>
+  );
+}
+
 function Cabecalho({ titulo, detalhe, children }: { titulo: string; detalhe: string; children?: ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-4">
@@ -97,9 +114,15 @@ function CardLedsBase({ leds, sequencia, diag, enviar }: { leds: boolean[]; sequ
               <span className={`text-[14px] ${diag[i] === "falha" ? "text-[#DC2626]" : diag[i] === "ok" ? "text-texto-2" : "text-texto-3"}`}>
                 {diag[i] === "ok" ? "Conduz" : diag[i] === "falha" ? "Sem caminho" : "—"}
               </span>
-              <Botao onClick={() => enviar(COMANDOS.segurarLed(i))} ativo={aceso && !todosAcesos && !sequencia} titulo={`Comando ${i + 1}`}>
-                Acender
-              </Botao>
+              <span className="flex justify-end">
+                <Interruptor
+                  ligado={aceso && !sequencia}
+                  rotulo={`LED ${i + 1} (comando ${i + 1})`}
+                  // ligar = comando 1–6 (o sketch acende só esse LED); desligar: o sketch não tem
+                  // "apaga um", então "a" quando todos estão acesos, ou "aa" (acende e apaga todos)
+                  aoMudar={() => enviar(aceso ? (todosAcesos ? COMANDOS.alternarTodos : COMANDOS.alternarTodos.repeat(2)) : COMANDOS.segurarLed(i))}
+                />
+              </span>
             </li>
           );
         })}
