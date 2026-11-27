@@ -2,11 +2,34 @@
 
 Projeto da disciplina Introdução à Engenharia da Computação (IC/UFAL), 2026.2.
 
-Equipe: Filipe Sena Oliveira, Hendryk de Oliveira Costa, Arthur Cauã Ribeiro Alves, Artur Almeida e Kalyl Vinicius de Lima Peixoto.
+Uma maquete de rio com Arduino Uno: um sensor ultrassônico mede o nível da água, um sensor de chuva mede a intensidade da chuva e um gradiente de 6 LEDs, com buzzer, mostra o risco de enchente.
+
+- Circuito no Tinkercad: https://www.tinkercad.com/things/3wevalXI1oR (lá o potenciômetro faz o papel do sensor de chuva)
+- Licença: [MIT](LICENSE)
+
+## Equipe
+
+- Filipe Sena Oliveira
+- Hendryk de Oliveira Costa
+- Arthur Cauã Ribeiro Alves
+- Artur Almeida
+- Kalyl Vinicius de Lima Peixoto
+- Cristian Rafael de Souza Freitas
+
+## Estado do projeto
+
+| Item | Situação |
+|---|---|
+| 6 LEDs (D7 a D2) | testado na protoboard |
+| Buzzer (D8) | testado na protoboard |
+| HC-SR04 (D9/D10) | testado na protoboard |
+| Sensor de chuva YL-83 (A0) | testado e calibrado (`CHUVA_ADC_MOLHADO = 250`) |
+| Gradiente completo, faixas 1 a 6 | testado na protoboard |
+| Reservatório real | **falta medir** e ajustar `DISTANCIA_SENSOR_FUNDO_CM`, `ALTURA_MAXIMA_AGUA_CM`, `COMPRIMENTO_CM` e `LARGURA_CM` |
 
 ## O que é
 
-Uma maquete que simula um rio: um reservatório em forma de paralelepípedo, com o sensor ultrassônico HC-SR04 preso no topo, apontado para baixo, e um sensor de chuva YL-83 (FC-37) ao lado.
+Um reservatório em forma de paralelepípedo simula o rio. O sensor ultrassônico HC-SR04 fica preso no topo, apontado para baixo, e o sensor de chuva YL-83 (FC-37) fica ao lado.
 
 O Arduino Uno combina o **nível da água** e a **intensidade da chuva** em um índice de risco de 0 a 100% e mostra o resultado em um gradiente de 6 LEDs:
 
@@ -25,11 +48,21 @@ O Arduino Uno combina o **nível da água** e a **intensidade da chuva** em um �
 
 Com `PESO_CHUVA = 0.30`, uma chuva forte soma até 30 pontos. Assim, o mesmo nível de água acende um LED mais alto quando está chovendo, como num rio que ainda vai receber a água da chuva.
 
-O circuito no Tinkercad (o potenciômetro faz o papel do sensor de chuva): https://www.tinkercad.com/things/3wevalXI1oR
-
 ## Arquivos
 
-- `medidor_enchentes/medidor_enchentes.ino`: código do Arduino. Abra essa pasta na Arduino IDE.
+- `medidor_enchentes/medidor_enchentes.ino`: código principal do Arduino. Abra essa pasta na Arduino IDE.
+- `teste_hardware/teste_hardware.ino`: sketch para conferir a montagem antes do código principal. Ao ligar, acende os LEDs um por um (D7 a D2), bipa o buzzer e passa a mostrar a distância do HC-SR04 e o valor bruto do sensor de chuva a cada segundo. Comandos pelo Monitor Serial (9600 baud):
+
+  | Comando | O que faz |
+  |---|---|
+  | `1` a `6` | acende só aquele LED (1 = D7, 6 = D2) |
+  | `l` | repete a sequência dos LEDs |
+  | `a` | acende todos os LEDs (de novo para apagar) |
+  | `b` | bipa o buzzer |
+  | `r` | mostra uma leitura na hora |
+  | `u` | diagnóstico do ultrassônico (fios do TRIG e do ECHO) |
+  | `d` | diagnóstico elétrico dos LEDs (pull-up interno) |
+  | `h` | ajuda |
 
 ## Ligações
 
@@ -59,13 +92,14 @@ Todas as variáveis que vocês podem mudar estão no topo do `.ino`, no bloco `C
 | `DISTANCIA_SENSOR_FUNDO_CM` | 25 | distância do sensor até o fundo com o reservatório vazio |
 | `ALTURA_MAXIMA_AGUA_CM` | 20 | altura da água que conta como 100% (transbordo) |
 | `COMPRIMENTO_CM`, `LARGURA_CM` | 30, 20 | medidas internas, só para calcular o volume em litros |
-| `CHUVA_ADC_SECO`, `CHUVA_ADC_MOLHADO` | 1023, 0 | calibração do sensor de chuva (ver abaixo) |
+| `CHUVA_ADC_SECO`, `CHUVA_ADC_MOLHADO` | 1023, 250 | calibração do sensor de chuva (ver abaixo) |
 | `PESO_CHUVA` | 0.30 | quanto a chuva pesa no índice |
 | `CHUVA_MINIMA_PCT` | 10 | abaixo disso conta como "sem chuva" |
 | `LIMIAR_LED[]` | 0, 20, 40, 60, 75, 90 | índice em que cada LED acende |
 | `HISTERESE_PCT` | 3 | evita o LED ficar trocando na fronteira entre duas faixas |
 | `MODO_BARRA` | false | `true` acende todos os LEDs até a faixa atual |
 | `BUZZER_ATIVO` | true | liga ou desliga o buzzer na última faixa |
+| `PISCA_MS` | 300 | velocidade do pisca na última faixa |
 | `N_LEITURAS`, `ALFA` | 9, 0.4 | filtro do ultrassônico (mediana + média móvel) contra as ondulações da água |
 | `MOSTRAR_BRUTO` | false | mostra a distância e a leitura do ADC no Monitor Serial |
 
@@ -73,9 +107,11 @@ Deixem pelo menos 3 cm entre o nível máximo da água e o sensor, porque o HC-S
 
 ### Calibrando o sensor de chuva
 
+O valor atual, `CHUVA_ADC_MOLHADO = 250`, foi medido na nossa placa (seca ≈ 1020, molhada entre 135 e 330). Para recalibrar:
+
 1. Coloquem `MOSTRAR_BRUTO = true` e abram o Monitor Serial (9600).
 2. Com a placa seca, anotem o valor de `adc=` e coloquem em `CHUVA_ADC_SECO`.
-3. Molhem a placa inteira, anotem o valor e coloquem em `CHUVA_ADC_MOLHADO` (no sensor real, costuma ficar entre 250 e 400).
+3. Molhem a placa inteira, anotem o valor e coloquem em `CHUVA_ADC_MOLHADO`.
 4. Voltem `MOSTRAR_BRUTO` para `false`.
 
 A placa deve ficar inclinada, para a água escorrer depois da chuva.
@@ -89,4 +125,8 @@ DADOS;nivel_cm;nivel_pct;volume_l;chuva_pct;indice;faixa
 DADOS;19.2;96;11.50;87;100;6
 ```
 
-O notebook pode ler essas linhas pela USB, juntar com a previsão do tempo e mandar os alertas.
+No boot vêm antes as linhas `Medidor de enchentes pronto.` e o cabeçalho. Com `MOSTRAR_BRUTO = true`, a linha ganha texto extra depois da faixa. O notebook pode ler essas linhas pela USB para mostrar os dados num painel.
+
+## Licença
+
+MIT. Veja [LICENSE](LICENSE).
