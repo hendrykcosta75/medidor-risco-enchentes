@@ -23,6 +23,8 @@ function mensagemAbertura(simulada: boolean | null, status: string, origem: stri
   if (origem === "bridge desligado") return "bridge desligado: rodem npm run dev:all na pasta dashboard";
   if (origem === "bridge sem Arduino") return "bridge ligado, procurando o Arduino: confiram o cabo USB";
   if (status === "desconectado") return `${origem}: confiram o cabo USB`;
+  // o medidor_enchentes só manda DADOS depois da primeira medição válida do HC-SR04
+  if (origem.startsWith("Arduino em")) return `${origem} · esperando o primeiro eco do HC-SR04 (ponham um obstáculo a 10–30 cm do sensor)`;
   return `aguardando a primeira leitura do Arduino${origem ? ` · ${origem}` : ""}`;
 }
 
@@ -75,7 +77,7 @@ export default function Painel() {
                   ? "Chegam linhas pela serial, mas nenhuma é DADOS. Gravem o medidor_enchentes (o teste_hardware é para a aba Saúde)."
                   : status === "desconectado"
                     ? `Confiram o cabo USB e se o bridge está rodando (${origem || "npm run dev:all"}). O painel volta sozinho.`
-                    : "Nenhuma leitura há mais de 5 s. Os valores abaixo são os últimos recebidos."}
+                    : "Nenhuma leitura há mais de 5 s. Se o Uno acabou de reiniciar, ele só volta a mandar depois que o HC-SR04 medir algo. Os valores abaixo são os últimos recebidos."}
               </p>
             </div>
           </div>
