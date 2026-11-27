@@ -266,3 +266,56 @@ body {
     transition-duration: 1ms !important;
   }
 }
+
+/* ---------- aba IA ---------- */
+/* Streamdown (markdown das respostas) usa os tokens do shadcn: aqui eles seguem o painel */
+@source "../node_modules/streamdown/dist/*.js";
+:root {
+  --background: rgb(255 255 255 / 0.7);
+  --foreground: #0f2540;
+  --card: #ffffff;
+  --card-foreground: #0f2540;
+  --muted: rgb(15 37 64 / 0.05);
+  --muted-foreground: #52678a;
+  --border: rgb(15 37 64 / 0.1);
+  --input: rgb(15 37 64 / 0.1);
+  --primary: #0f2540;
+  --primary-foreground: #ffffff;
+  --radius: 0.75rem;
+}
+
+/* tipografia das respostas: discreta, com bom respiro */
+.md-ia > * + * { margin-top: 0.85em; }
+.md-ia p { margin: 0; }
+.md-ia strong { color: var(--color-texto); font-weight: 600; }
+.md-ia h1, .md-ia h2, .md-ia h3, .md-ia h4 { color: var(--color-texto); font-weight: 600; font-size: 1.02em; line-height: 1.4; margin: 1.3em 0 0.3em; }
+.md-ia ul, .md-ia ol { padding-left: 1.25em; margin: 0.5em 0; }
+.md-ia ul { list-style: disc; }
+.md-ia ol { list-style: decimal; }
+.md-ia li { margin: 0.25em 0; padding-left: 0.15em; }
+.md-ia li::marker { color: var(--color-texto-3); }
+.md-ia a { color: var(--color-texto); text-decoration: underline; text-underline-offset: 2px; text-decoration-color: rgb(15 37 64 / 0.3); }
+.md-ia :not(pre) > code { font-family: var(--font-mono); font-size: 0.88em; background: rgb(15 37 64 / 0.06); padding: 0.12em 0.4em; border-radius: 6px; color: var(--color-texto); }
+.md-ia pre { font-size: 13px; border-radius: 14px; }
+.md-ia blockquote { border-left: 3px solid rgb(15 37 64 / 0.15); padding-left: 0.9em; color: var(--color-texto-3); }
+.md-ia hr { border-color: rgb(15 37 64 / 0.1); margin: 1.2em 0; }
+.md-ia table { font-size: 13.5px; }
+.md-ia th { color: var(--color-texto); font-weight: 600; }
+
+/* "Lendo a leitura atual…": texto com um brilho passando */
+.texto-brilho {
+  background: linear-gradient(90deg, #52678a 0%, #52678a 40%, #c3cede 50%, #52678a 60%, #52678a 100%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: brilho 1.6s linear infinite;
+}
+@keyframes brilho { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .texto-brilho { animation: none; color: #52678a; } }
+
+/* blocos de código do Streamdown: uma moldura só, sem número de linha */
+.md-ia [data-streamdown="code-block"] { border: 0; padding: 0; background: transparent; gap: 0; margin: 0.9em 0; }
+.md-ia [data-streamdown="code-block-body"] { border: 0; background: rgb(15 37 64 / 0.05); border-radius: 14px; padding: 12px 16px; }
+.md-ia [data-streamdown="code-block-body"] code > span::before { display: none; }
+.md-ia [data-streamdown="code-block-header"] { display: none; }

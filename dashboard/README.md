@@ -115,10 +115,13 @@ Em http://localhost:3000/ia fica um assistente que responde sobre o medidor em p
 | `verificar_saude` | bridge respondendo, Arduino conectado ou simulado, linhas DADOS chegando, outro sketch gravado |
 | `listar_cenarios` e `tocar_cenario` | os cenários da aba Simulação; tocar só funciona com o bridge simulado |
 | `explicar_projeto` | trechos do README e do bloco CONFIGURACAO do sketch (fórmula, faixas, pinagem, configuração, serial, calibração) |
+| `mostrar_bloco` | põe um bloco de interface na conversa (veja abaixo) |
 
 Ele não abre a porta serial, não grava o Arduino, não mexe em arquivos e não roda comandos.
 
 **Chave:** o modelo roda pelo OpenRouter ou pela DeepSeek, com a chave de vocês. Copiem `.env.example` para `.env.local` (que não vai para o git), escolham `PROVEDOR_IA=openrouter` ou `deepseek`, preencham `OPENROUTER_API_KEY` ou `DEEPSEEK_API_KEY` e, se quiserem outro modelo, `MODELO_IA`. Reiniciem o `npm run dev:all`. A chave só é lida pela rota `/api/ia`, no servidor, e nunca vai para o navegador. Sem chave, a aba explica como configurar e oferece um modo de teste com respostas simuladas, que chama as ferramentas de verdade.
+
+As respostas são markdown (renderizado pelo [Streamdown](https://streamdown.ai), que lida com o texto ainda chegando) e cartões: a leitura, o histórico, a saúde e os cenários viram cartões sozinhos, e o agente pode pôr blocos de interface com a ferramenta `mostrar_bloco` (métricas, régua das faixas, gráfico com dados reais, passos, aviso, tabela e botões de continuação). O agente só escolhe o tipo e os dados, validados com zod em `lib/ia/blocos.ts`; quem desenha é a aba (`components/ia/`).
 
 Feita com o [Vercel AI SDK](https://ai-sdk.dev) (`ai`, `@ai-sdk/react`, `@ai-sdk/deepseek`, `@openrouter/ai-sdk-provider`).
 

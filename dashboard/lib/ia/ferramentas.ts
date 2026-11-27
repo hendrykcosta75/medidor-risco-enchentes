@@ -5,6 +5,7 @@ import { CENARIOS, rodarCenario } from "@/bridge/cenarios.mjs";
 import { CONFIG, FAIXAS, nomeChuva, parcelaChuva } from "@/lib/faixas";
 import { parseLinha, type Leitura } from "@/lib/protocolo";
 import { lerBridge, pedirCenario, type Retrato } from "./bridge-servidor";
+import { esquemaBloco, type SaidaBloco } from "./blocos";
 import { TOPICOS, trechoDoProjeto } from "./projeto";
 
 // Ferramentas do agente da aba IA. Todas leem do bridge (como o painel) ou do
@@ -29,6 +30,9 @@ function descrever(l: Leitura) {
     chuva: nomeChuva(l.chuvaPct),
     indice_pct: l.indice,
     conta: `${l.nivelPct} + ${l.chuvaPct} × 0,30 = ${l.nivelPct + parcelaChuva(l.chuvaPct)} (limitado a 100: ${l.indice})`,
+    pontos_do_nivel: l.nivelPct,
+    pontos_da_chuva: parcelaChuva(l.chuvaPct),
+    pesa_mais: l.nivelPct >= parcelaChuva(l.chuvaPct) ? "nível" : "chuva",
     faixa: l.faixa,
     situacao: FAIXAS[l.faixa].nome,
     led: FAIXAS[l.faixa].led,
@@ -168,6 +172,23 @@ export const ferramentas = {
       ...(await trechoDoProjeto(topico)),
       constantes: { peso_chuva: CONFIG.pesoChuva, chuva_minima_pct: CONFIG.chuvaMinimaPct, limiares: CONFIG.limiares, histerese: CONFIG.histerese, altura_maxima_cm: CONFIG.alturaMaximaCm },
     }),
+  }),
+
+  mostrar_bloco: tool({
+    description:
+      "Mostra um bloco de interface na conversa, desenhado pelo painel: metricas (até 6 números com rótulo), faixas (a régua das 6 faixas, com a atual destacada), grafico (índice, nível ou chuva dos últimos segundos, com dados reais), passos (lista numerada), aviso (caixa de info/ok/alerta/erro), tabela (pequena) ou acoes (botões com perguntas de continuação). Use quando um bloco explicar melhor que texto; não repita no texto o que o bloco já mostra.",
+    inputSchema: z.object({ bloco: esquemaBloco }),
+    execute: async ({ bloco }): Promise<SaidaBloco> => {
+      if (bloco.tipo !== "grafico") return bloco;
+      // o gráfico usa as leituras de verdade, nunca números do modelo
+      const r = await lerBridge();
+      const agora = Date.now();
+      const campo = bloco.serie === "nivel" ? "nivelCm" : bloco.serie === "chuva" ? "chuvaPct" : "indice";
+      const pontos = leituras(r)
+        .filter((x) => agora - x.hora <= bloco.segundos * 1000 + 500)
+        .map((x) => ({ haS: Math.round((agora - x.hora) / 1000), valor: x.l[campo], faixa: x.l.faixa }));
+      return { ...bloco, pontos, unidade: bloco.serie === "nivel" ? "cm" : "%" };
+    },
   }),
 };
 
