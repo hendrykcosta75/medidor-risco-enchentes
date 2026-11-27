@@ -10,7 +10,7 @@ import { PECAS } from "@/lib/circuito";
 import { FonteSimulada } from "@/lib/fontes/simulada";
 import { FonteWebSocket } from "@/lib/fontes/websocket";
 
-type MsgFigura = { fonte: "esquema"; tipo: "hover" | "selecionar" | "pronto"; id?: string | null };
+type MsgFigura = { fonte: "esquema"; tipo: "selecionar" | "pronto"; id?: string | null };
 
 /**
  * Aba Esquema: o circuito montado, em 3D (public/esquema/circuito.html, feito
@@ -37,7 +37,6 @@ export default function Esquema() {
       const m = e.data as MsgFigura;
       if (m?.fonte !== "esquema") return;
       if (m.tipo === "pronto") setPronta(true);
-      else if (m.tipo === "hover") setDestaque(m.id ?? null);
       else if (m.tipo === "selecionar") setSelecao(m.id ?? null);
     };
     addEventListener("message", ouvir);
@@ -68,12 +67,6 @@ export default function Esquema() {
       <Ceu faixa={null} />
       <main className="flex h-screen flex-col gap-6 p-6 2xl:gap-8 2xl:p-12">
         <Topo nivelPct={leitura?.nivelPct ?? 45} ultimaAtualizacao={ultimaAtualizacao} fonte={simulada ? "fonte simulada" : origem} aba="esquema" />
-
-        <p className="-mt-2 text-[13px] text-white/85 2xl:-mt-4 2xl:text-[15px]">
-          O circuito como está montado na protoboard. Arrastem para girar, passem o mouse numa peça para ver o que ela faz
-          e cliquem para aproximar. Os LEDs seguem a faixa que está chegando
-          {vivo && leitura ? <span className="font-medium text-white"> (agora: faixa {leitura.faixa})</span> : " (sem leitura agora)"}.
-        </p>
 
         <div className="grid min-h-0 flex-1 grid-cols-[1fr_400px] gap-4 2xl:grid-cols-[1fr_460px]">
           <section className="card overflow-hidden p-2" aria-label="Circuito em 3D">

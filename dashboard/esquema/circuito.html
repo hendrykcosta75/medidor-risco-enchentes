@@ -14,12 +14,10 @@
   @keyframes fluxo { to { stroke-dashoffset: -11; } }
   .pisca { animation: pisca 1s ease-in-out infinite; }
   @keyframes pisca { 50% { opacity: .35; } }
-  .dica, .ficha { position: absolute; z-index: 5; background: #fffaf0; border: 1.5px solid #231e16; border-radius: 12px;
+  .ficha { position: absolute; z-index: 5; background: #fffaf0; border: 1.5px solid #231e16; border-radius: 12px;
     box-shadow: 3px 3px 0 #231e16; font: 12px/1.45 ui-monospace, Menlo, monospace; color: #231e16; }
-  .dica { pointer-events: none; padding: 8px 11px; max-width: 280px; opacity: 0; transition: opacity .12s; }
-  .dica.on { opacity: 1; }
-  .dica b, .ficha b { display: block; font-size: 12.5px; letter-spacing: .04em; text-transform: uppercase; margin-bottom: 2px; }
-  .dica .pin, .ficha .pin { color: #5b5346; }
+  .ficha b { display: block; font-size: 12.5px; letter-spacing: .04em; text-transform: uppercase; margin-bottom: 2px; }
+  .ficha .pin { color: #5b5346; }
   .ficha { left: 0; bottom: 8px; width: 300px; padding: 12px 14px; display: none; }
   .ficha.on { display: block; }
   .ficha ul { margin: 6px 0 8px; padding: 0 0 0 16px; }
@@ -425,27 +423,14 @@ const ui = mountFigure({
   },
 });
 
-/* ---------- dica ao passar o mouse, ficha ao clicar, aproximar ---------- */
+/* ---------- ficha ao clicar e aproximar (o destaque por hover vem só da lista de ligações) ---------- */
 // a vista inicial olha a mesa de frente, como nas fotos da montagem (a USB vem para quem olha)
 const VISTA = [22, 44];
 { const q = new URLSearchParams(location.search); if (!q.has('yaw') && !q.has('pitch')) { setCam(...VISTA); ui.render(); } }
 const svgEl = document.getElementById('fig'), palco = document.querySelector('.stage');
 const VB_ORIGINAL = +svgEl.getAttribute('viewBox').split(' ')[2];
-const dica = document.createElement('div'); dica.className = 'dica'; palco.appendChild(dica);
 const ficha = document.createElement('div'); ficha.className = 'ficha'; palco.appendChild(ficha);
 const lista = p => `<ul>${p.pinos.map(x => `<li class="pin">${x}</li>`).join('')}</ul>`;
-
-svgEl.addEventListener('pointermove', e => {
-  const g = e.target.closest && e.target.closest('[data-part]'), id = g ? g.dataset.part : null;
-  if (id !== ui.st.hover) { ui.st.hover = id; ui.render(); enviar({ tipo: 'hover', id }); }
-  if (id) { const p = PARTES[id], r = palco.getBoundingClientRect();
-    dica.innerHTML = `<b>${p.nome}</b>${p.desc}<div class="pin">${p.pinos.join(' · ')}</div>`;
-    const x = e.clientX - r.left + 16, y = e.clientY - r.top + 16;
-    dica.style.left = Math.min(x, r.width - 290) + 'px'; dica.style.top = Math.min(y, r.height - 120) + 'px';
-    dica.classList.add('on'); }
-  else dica.classList.remove('on');
-});
-svgEl.addEventListener('pointerleave', () => { dica.classList.remove('on'); if (ui.st.hover) { ui.st.hover = null; ui.render(); enviar({ tipo: 'hover', id: null }); } });
 
 function selecionar(id, avisar) {
   const st = ui.st; st.sel = id && PARTES[id] ? id : null;
