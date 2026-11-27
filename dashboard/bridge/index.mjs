@@ -19,6 +19,9 @@
 //                       { tipo: "cenario", id, titulo, passo, total, estado: "tocando" | "fim" | "automatico" | "indisponivel", nota }
 //   navegador → bridge  { tipo: "comando", texto }
 //                       { tipo: "cenario", acao: "tocar", id } | { tipo: "cenario", acao: "parar" }
+//                       { tipo: "alertas", acao: "adicionar" | "remover", email } | { acao: "simulados", valor } | { acao: "teste" }
+//   bridge → navegador  { tipo: "alertas", destinatarios, dispararSimulados, simulado, ultimoEnvio, ... }
+//                       { tipo: "alertas-erro", texto }   (só para quem pediu)
 // Os cenários (aba Simulação) só tocam com MOCK=1: com o Arduino de verdade, o
 // bridge responde "indisponivel" e não mistura dados inventados com os reais.
 
@@ -27,6 +30,7 @@ import { ReadlineParser } from "@serialport/parser-readline";
 import { WebSocketServer } from "ws";
 import { iniciarMock } from "./mock.mjs";
 import { acharCenario } from "./cenarios.mjs";
+import { criarAlertas } from "./alertas.mjs";
 
 const BAUD = Number(process.env.BAUD ?? 9600);
 const WS_PORTA = Number(process.env.WS_PORTA ?? 8787);
@@ -58,8 +62,25 @@ function mudarConexao(estado, porta = conexao.porta) {
   transmitir(conexao);
 }
 
+// alertas por email (bridge/alertas.mjs): cada linha DADOS passa pela regra
+let ultimaLeitura = null;
+const alertas = criarAlertas({ simulado: !!MOCK, aoMudar: (e) => transmitir(e), log });
+
+function lerDados(texto) {
+  const p = texto.trim().split(";");
+  if (p[0] !== "DADOS" || p.length < 7) return null;
+  const [nivelCm, nivelPct, volumeL, chuvaPct, indice, faixa] = p.slice(1, 7).map((c) => Number(String(c).trim().split(/\s+/)[0]));
+  if (![nivelCm, nivelPct, chuvaPct, indice, faixa].every(Number.isFinite) || faixa < 1 || faixa > 6) return null;
+  return { nivelCm, nivelPct, volumeL, chuvaPct, indice, faixa };
+}
+
 function aoReceberLinha(texto) {
   const msg = { tipo: "linha", texto: texto.replace(/\r$/, ""), hora: Date.now() };
+  const leitura = lerDados(msg.texto);
+  if (leitura) {
+    ultimaLeitura = leitura;
+    alertas.aoLer(leitura);
+  }
   historico.push(msg);
   if (historico.length > HISTORICO) historico.shift();
   transmitir(msg);
@@ -90,6 +111,7 @@ function pedidoCenario(ws, msg) {
 wss.on("connection", (ws) => {
   ws.send(JSON.stringify(conexao));
   ws.send(JSON.stringify(cenario));
+  alertas.pronto.then(() => ws.readyState === 1 && ws.send(JSON.stringify(alertas.estado())));
   for (const m of historico) ws.send(JSON.stringify(m));
   ws.on("message", (bruto) => {
     let msg;
@@ -99,6 +121,13 @@ wss.on("connection", (ws) => {
       return;
     }
     if (msg?.tipo === "cenario") return pedidoCenario(ws, msg);
+    if (msg?.tipo === "alertas") {
+      alertas
+        .comando(msg, ultimaLeitura)
+        .then((erro) => erro && ws.send(JSON.stringify({ tipo: "alertas-erro", texto: erro })))
+        .catch((e) => ws.send(JSON.stringify({ tipo: "alertas-erro", texto: "Não consegui salvar data/emails.json: " + e.message })));
+      return;
+    }
     if (msg?.tipo !== "comando" || typeof msg.texto !== "string") return;
     const texto = msg.texto.slice(0, 64);
     if (!enviarParaPlaca(texto)) log("comando ignorado, sem placa:", JSON.stringify(texto));
