@@ -23,7 +23,7 @@ interface Respingo {
 }
 
 const GRAVIDADE = 1800; // px/s² dos respingos
-const COR = "165, 180, 252"; // #A5B4FC
+const COR = "212, 212, 216"; // zinc-300: a chuva é neutra, o azul fica só com a água
 
 function ChuvaCanvas({ chuvaPct }: { chuvaPct: number }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -100,8 +100,8 @@ function ChuvaCanvas({ chuvaPct }: { chuvaPct: number }) {
       // gotas: dois traços, longe (fino, apagado) e perto (forte)
       for (const camada of [false, true]) {
         ctx.beginPath();
-        ctx.lineWidth = camada ? 1.6 : 1;
-        ctx.strokeStyle = `rgba(${COR}, ${camada ? 0.85 : 0.38})`;
+        ctx.lineWidth = camada ? 1.5 : 1;
+        ctx.strokeStyle = `rgba(${COR}, ${camada ? 0.6 : 0.22})`;
         for (let i = gotas.length - 1; i >= 0; i--) {
           const g = gotas[i];
           if (g.perto !== camada) continue;
@@ -132,7 +132,7 @@ function ChuvaCanvas({ chuvaPct }: { chuvaPct: number }) {
       }
 
       // respingos
-      ctx.fillStyle = `rgba(${COR}, 0.7)`;
+      ctx.fillStyle = `rgba(${COR}, 0.45)`;
       ctx.beginPath();
       for (let i = respingos.length - 1; i >= 0; i--) {
         const r = respingos[i];
@@ -164,8 +164,8 @@ function ChuvaCanvas({ chuvaPct }: { chuvaPct: number }) {
       ref={canvasRef}
       className="absolute inset-0 h-full w-full"
       style={{
-        maskImage: "linear-gradient(to bottom, transparent 0%, #000 32%, #000 100%)",
-        WebkitMaskImage: "linear-gradient(to bottom, transparent 0%, #000 32%, #000 100%)",
+        maskImage: "linear-gradient(to bottom, transparent 0%, #000 20%)",
+        WebkitMaskImage: "linear-gradient(to bottom, transparent 0%, #000 20%)",
       }}
       aria-hidden
     />
@@ -176,38 +176,21 @@ function CardChuvaBase({ chuvaPct }: { chuvaPct: number }) {
   const nome = nomeChuva(chuvaPct);
   const parcela = parcelaChuva(chuvaPct);
   return (
-    <section className="card-vidro h-full" aria-label="Chuva">
-      <div className="leitura absolute inset-0">
+    <section className="card flex h-full flex-col p-6 2xl:p-8" aria-label="Chuva">
+      <header className="leitura">
+        <h2 className="rotulo">Chuva</h2>
+        <p className="valor mt-3">
+          {chuvaPct}
+          <span className="ml-1 text-[0.42em] font-normal tracking-normal text-texto-3">%</span>
+        </p>
+        <p className="meta mt-2">
+          <span className="text-texto-2">{nome}</span> · {parcela > 0 ? `soma ${parcela} pontos ao risco` : "não soma ao risco"}
+        </p>
+      </header>
+
+      {/* janela da chuva, do mesmo tamanho do tanque do rio */}
+      <div className="leitura relative mt-6 min-h-0 flex-1 overflow-hidden rounded-lg border border-borda bg-white/[0.02] 2xl:mt-8">
         <ChuvaCanvas chuvaPct={chuvaPct} />
-      </div>
-      {/* um véu escuro embaixo para o rótulo ficar legível sobre a chuva */}
-      <div
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5"
-        style={{ background: "linear-gradient(transparent, rgb(11 22 40 / 0.85))" }}
-        aria-hidden
-      />
-      <div className="relative flex h-full flex-col justify-between p-[clamp(18px,2.1vw,40px)]">
-        <div className="flex items-start justify-between">
-          <h2 className="rotulo">Chuva</h2>
-          <p className="valor leitura text-chuva">
-            {chuvaPct}
-            <span className="ml-1 text-[0.5em] text-texto-2">%</span>
-          </p>
-        </div>
-        <div className="leitura">
-          <p className="font-semibold leading-[1.05] text-texto" style={{ fontSize: "clamp(20px, 2.5vw, 48px)", letterSpacing: "-0.01em" }}>
-            {nome}
-          </p>
-          <p className="mt-3 text-[clamp(12px,0.95vw,18px)] text-texto-2">
-            {parcela > 0 ? (
-              <>
-                soma <span className="font-mono tabular text-texto">{parcela}</span> pontos ao risco
-              </>
-            ) : (
-              "não soma nada ao risco"
-            )}
-          </p>
-        </div>
       </div>
     </section>
   );

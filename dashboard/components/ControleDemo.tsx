@@ -44,7 +44,7 @@ export function ControleDemo({ fonte }: { fonte: FonteSimulada }) {
 
   if (oculto) return null;
 
-  const botao = (m: ModoDemo, conteudo: React.ReactNode, titulo: string) => {
+  const botao = (m: ModoDemo, conteudo: React.ReactNode, titulo: string, extra = "") => {
     const ativo = igual(modo, m);
     return (
       <button
@@ -53,8 +53,8 @@ export function ControleDemo({ fonte }: { fonte: FonteSimulada }) {
         onClick={() => setModo(m)}
         aria-pressed={ativo}
         title={titulo}
-        className={`flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-full border px-3 font-mono text-[13px] transition-colors focus-visible:outline-2 focus-visible:outline-crista ${
-          ativo ? "border-crista/60 bg-crista/15 text-texto" : "border-vidro-borda bg-white/[0.03] text-texto-2 hover:text-texto"
+        className={`flex h-8 items-center justify-center gap-1.5 rounded-md text-[13px] tabular transition-colors duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-texto-3 ${extra} ${
+          ativo ? "bg-white/[0.08] font-medium text-texto" : "text-texto-2 hover:bg-white/[0.04] hover:text-texto"
         }`}
       >
         {conteudo}
@@ -63,37 +63,36 @@ export function ControleDemo({ fonte }: { fonte: FonteSimulada }) {
   };
 
   return (
-    <div className="fixed bottom-5 right-5 z-[45] flex flex-col items-end gap-2">
+    <div className="fixed bottom-6 right-6 z-[45] flex flex-col items-end gap-2">
       {aberto && (
-        <div
-          className="w-[300px] rounded-3xl border border-vidro-borda p-4 shadow-[0_30px_60px_-20px_rgba(0,0,0,0.8)] backdrop-blur-xl"
-          style={{ background: "rgb(11 22 40 / 0.92)" }}
-        >
-          <div className="mb-3 flex items-baseline justify-between">
-            <p className="rotulo !text-[12px]">Demo · dados simulados</p>
-            <button type="button" onClick={() => setOculto(true)} className="meta hover:text-texto-2" title="Esconder (H traz de volta)">
-              esconder
+        <div className="w-[296px] rounded-xl border border-borda-forte bg-elevado p-3 shadow-[0_16px_32px_-16px_rgba(0,0,0,0.8)]">
+          <div className="mb-2 flex h-6 items-center justify-between px-1">
+            <p className="text-[13px] text-texto-2">Dados simulados</p>
+            <button type="button" onClick={() => setOculto(true)} className="text-[12px] text-texto-3 hover:text-texto-2" title="H traz de volta">
+              Esconder
             </button>
           </div>
-          <div className="flex flex-wrap gap-1.5">
-            {botao({ tipo: "auto" }, "auto", "Simulação automática (0)")}
+          <p className="mb-1 px-1 text-[12px] text-texto-3">Faixa</p>
+          <div className="grid grid-cols-7 gap-1">
+            {botao({ tipo: "auto" }, "Auto", "Simulação automática (tecla 0)")}
             {FAIXAS_LISTA.map((f) =>
               botao(
                 { tipo: "faixa", faixa: f },
                 <>
-                  <span className="h-2 w-2 rounded-full" style={{ background: FAIXAS[f].cor }} aria-hidden />
+                  <span className="h-1.5 w-1.5 rounded-full" style={{ background: FAIXAS[f].cor }} aria-hidden />
                   {f}
                 </>,
-                `Forçar faixa ${f}: ${FAIXAS[f].nome} (${f})`,
+                `${FAIXAS[f].nome} (tecla ${f})`,
               ),
             )}
           </div>
-          <div className="mt-1.5 flex gap-1.5">
-            {botao({ tipo: "sem-dados" }, "sem dados", "Parar as leituras; o aviso aparece depois de 5 s (S)")}
-            {botao({ tipo: "desconectado" }, "desconectado", "Simular o cabo USB solto (X)")}
+          <p className="mb-1 mt-3 px-1 text-[12px] text-texto-3">Conexão</p>
+          <div className="grid grid-cols-2 gap-1">
+            {botao({ tipo: "sem-dados" }, "Sem dados", "Para as leituras; o aviso aparece depois de 5 s (tecla S)")}
+            {botao({ tipo: "desconectado" }, "Desconectado", "Simula o cabo USB solto (tecla X)")}
           </div>
-          <p className="meta mt-3 !text-[12px] leading-relaxed">
-            Teclas: 1–6 faixa · 0 auto · S sem dados · X desconectado · D abre/fecha · H esconde
+          <p className="mt-3 border-t border-borda px-1 pt-2 font-mono text-[11px] leading-relaxed text-texto-3">
+            0–6 faixa · S · X · D abre · H esconde
           </p>
         </div>
       )}
@@ -101,9 +100,9 @@ export function ControleDemo({ fonte }: { fonte: FonteSimulada }) {
         type="button"
         onClick={() => setAberto((v) => !v)}
         aria-expanded={aberto}
-        className="rounded-full border border-vidro-borda bg-card/80 px-3.5 py-1.5 font-mono text-[12px] text-texto-3 opacity-60 backdrop-blur transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-crista"
+        className="h-8 rounded-md border border-borda bg-superficie px-3 text-[12px] text-texto-3 transition-colors duration-150 hover:text-texto-2 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-texto-3"
       >
-        demo{modo.tipo === "auto" ? "" : modo.tipo === "faixa" ? ` · faixa ${modo.faixa}` : ` · ${modo.tipo}`}
+        Demo{modo.tipo === "auto" ? "" : modo.tipo === "faixa" ? ` · faixa ${modo.faixa}` : modo.tipo === "sem-dados" ? " · sem dados" : " · desconectado"}
       </button>
     </div>
   );

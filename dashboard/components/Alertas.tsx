@@ -6,9 +6,9 @@ import type { Faixa } from "@/lib/protocolo";
 
 const TITULO: Partial<Record<Faixa, string>> = { 4: "Alerta", 5: "Perigo", 6: "Transbordo" };
 const FRASE: Partial<Record<Faixa, string>> = {
-  4: "o rio está subindo, fiquem de olho",
+  4: "o rio está subindo",
   5: "risco alto de enchente",
-  6: "o reservatório está transbordando",
+  6: "o reservatório transbordou",
 };
 
 /** Bipe de 2 kHz no ritmo do LED (300 ms ligado, 300 ms desligado). */
@@ -66,26 +66,23 @@ function AvisoBase({ faixa, indice }: { faixa: Faixa | null; indice: number }) {
   return (
     <div
       role="alert"
-      className={`transition-all duration-[600ms] ease-agua ${ativo ? "translate-y-0 opacity-100" : "-translate-y-2 opacity-0"}`}
+      className={`transition-opacity duration-[600ms] ease-agua ${ativo ? "opacity-100" : "opacity-0"}`}
     >
       {info && mostrado && (
-        <div
-          className="flex items-center gap-3.5 whitespace-nowrap rounded-full border px-6 py-3 shadow-[0_20px_50px_-20px_rgba(0,0,0,0.7)]"
-          style={{
-            background: `color-mix(in srgb, ${info.cor} 16%, #0B1628)`,
-            borderColor: `color-mix(in srgb, ${info.cor} 55%, transparent)`,
-          }}
-          title={FRASE[mostrado.faixa]}
-        >
+        <p className="flex items-center gap-2 whitespace-nowrap text-[15px] 2xl:text-[18px]" title={FRASE[mostrado.faixa]}>
           <span
-            className={`h-3 w-3 shrink-0 rounded-full ${mostrado.faixa === 6 ? "pisca-led" : ""}`}
-            style={{ background: info.cor, boxShadow: `0 0 16px ${info.cor}` }}
+            className={`h-1.5 w-1.5 shrink-0 rounded-full 2xl:h-2 2xl:w-2 ${mostrado.faixa === 6 ? "pisca-led" : ""}`}
+            style={{ background: info.cor }}
             aria-hidden
           />
-          <p className="text-[clamp(15px,1.05vw,20px)] font-semibold" style={{ color: info.cor }}>
-            {TITULO[mostrado.faixa]}: risco <span className="font-mono tabular">{mostrado.indice}%</span>
-          </p>
-        </div>
+          <span className="font-medium" style={{ color: info.cor }}>
+            {TITULO[mostrado.faixa]}
+          </span>
+          <span className="text-texto-2">
+            risco <span className="tabular text-texto">{mostrado.indice}%</span>
+            <span className="hidden xl:inline">, {FRASE[mostrado.faixa]}</span>
+          </span>
+        </p>
       )}
     </div>
   );

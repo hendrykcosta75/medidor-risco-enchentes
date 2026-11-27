@@ -5,10 +5,18 @@ import { TituloAgua } from "./TituloAgua";
 import type { StatusSensor } from "@/hooks/useSensorStream";
 
 const ROTULO_STATUS: Record<StatusSensor, string> = {
-  conectando: "conectando",
-  "ao vivo": "ao vivo",
-  "sem dados": "sem dados",
-  desconectado: "desconectado",
+  conectando: "Conectando",
+  "ao vivo": "Ao vivo",
+  "sem dados": "Sem dados",
+  desconectado: "Desconectado",
+};
+
+// ponto de 6 px: verde só quando os dados estão chegando
+const COR_STATUS: Record<StatusSensor, string> = {
+  conectando: "bg-texto-3",
+  "ao vivo": "bg-[#22C55E]",
+  "sem dados": "bg-[#F59E0B]",
+  desconectado: "bg-[#EF4444]",
 };
 
 function HaQuanto({ desde }: { desde: number | null }) {
@@ -17,9 +25,9 @@ function HaQuanto({ desde }: { desde: number | null }) {
     const id = setInterval(() => setAgora(Date.now()), 1000);
     return () => clearInterval(id);
   }, []);
-  if (desde === null) return <span>aguardando leitura</span>;
+  if (desde === null) return <>aguardando leitura</>;
   const s = Math.max(0, Math.round((agora - desde) / 1000));
-  return <span className="tabular">atualizado há {s} s</span>;
+  return <>atualizado há {s} s</>;
 }
 
 interface Props {
@@ -33,40 +41,35 @@ interface Props {
 }
 
 function TopoBase({ nivelPct, status, ultimaAtualizacao, fonte, som, aoAlternarSom, aviso }: Props) {
-  const vivo = status === "ao vivo";
   return (
-    <header className="flex items-center justify-between gap-8">
+    <header className="flex h-12 items-center gap-6 2xl:h-16">
       <h1 className="sr-only">Medidor de enchente</h1>
-      <div className="min-w-0 flex-[0_1_auto]">
+      <div className="min-w-[45%] flex-[0_1_auto]">
         <TituloAgua modo="nivel" nivelPct={nivelPct} fonte="clamp(20px, 3.33vw, 64px)" />
       </div>
-      <div className="flex flex-1 justify-center">{aviso}</div>
+      <div className="flex flex-1 justify-end">{aviso}</div>
 
-      <div className="flex shrink-0 items-center gap-[clamp(10px,1.25vw,24px)]">
-        <div className="text-right">
-          <p className="flex items-center justify-end gap-2.5 whitespace-nowrap text-[clamp(13px,0.85vw,16px)] font-semibold text-texto">
-            <span className="relative flex h-2.5 w-2.5" aria-hidden>
-              {vivo && <span className="absolute inset-0 animate-ping rounded-full bg-agua opacity-60 motion-reduce:hidden" />}
-              <span
-                className={`relative h-2.5 w-2.5 rounded-full ${
-                  vivo ? "bg-agua" : status === "conectando" ? "border-2 border-crista" : "border-2 border-texto-3"
-                }`}
-              />
+      <div className="flex shrink-0 items-center gap-4">
+        <p className="meta flex items-center gap-2 whitespace-nowrap">
+          <span className={`h-1.5 w-1.5 rounded-full ${COR_STATUS[status]}`} aria-hidden />
+          <span className="text-texto-2">{ROTULO_STATUS[status]}</span>
+          <span className="hidden items-center gap-2 xl:flex">
+            <span aria-hidden>·</span>
+            <span className="tabular">
+              <HaQuanto desde={ultimaAtualizacao} />
             </span>
-            {ROTULO_STATUS[status]}
-          </p>
-          <p className="meta mt-1 whitespace-nowrap">
-            <HaQuanto desde={ultimaAtualizacao} /> · {fonte}
-          </p>
-        </div>
+            <span aria-hidden>·</span>
+            <span>{fonte}</span>
+          </span>
+        </p>
         <button
           type="button"
           onClick={aoAlternarSom}
           aria-pressed={som}
           title={som ? "Silenciar o alarme do transbordo" : "Ligar o som no transbordo"}
-          className="flex h-11 w-11 items-center justify-center rounded-full border border-vidro-borda bg-vidro text-texto-2 transition-colors hover:text-texto focus-visible:outline-2 focus-visible:outline-crista"
+          className="flex h-8 w-8 items-center justify-center rounded-md border border-borda text-texto-3 transition-colors duration-150 hover:bg-white/[0.04] hover:text-texto focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-texto-3"
         >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="M11 5 6 9H2v6h4l5 4V5z" />
             {som ? (
               <>
