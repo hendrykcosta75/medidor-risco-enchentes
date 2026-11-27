@@ -181,7 +181,7 @@ function IconeClima({ src, alt }: { src: string; alt: string }) {
     setAtual(src);
   }
   return (
-    <div className="flutua pointer-events-none absolute right-4 top-4 aspect-square w-[42%] max-w-[220px] 2xl:right-6 2xl:top-6" aria-hidden>
+    <div className="flutua pointer-events-none relative -mr-2 -mt-2 aspect-square w-[112px] shrink-0 2xl:w-[160px]" aria-hidden>
       {anterior && (
         // eslint-disable-next-line @next/next/no-img-element
         <img key={anterior} src={anterior} alt="" className="saindo-icone absolute inset-0 h-full w-full object-contain" onAnimationEnd={() => setAnterior(null)} />
@@ -201,16 +201,19 @@ function CardChuvaBase({ chuvaPct }: { chuvaPct: number }) {
       <div className="leitura absolute inset-0">
         <ChuvaCanvas chuvaPct={chuvaPct} />
       </div>
-      <IconeClima src={iconeChuva(chuvaPct)} alt={nomeChuva(chuvaPct)} />
-      <header className="leitura relative">
-        <h2 className="rotulo">Chuva</h2>
-        <p className="valor mt-3">
-          {chuvaPct}
-          <span className="ml-1 text-[0.42em] font-normal tracking-normal text-texto-3">%</span>
-        </p>
-        <p className="meta mt-2">
-          <span className="text-texto-2">{nome}</span> · {parcela > 0 ? `soma ${parcela} pontos ao risco` : "não soma ao risco"}
-        </p>
+      {/* texto à esquerda, ícone à direita: os dois nunca se sobrepõem */}
+      <header className="leitura relative flex items-start gap-4">
+        <div className="min-w-0 flex-1">
+          <h2 className="rotulo">Chuva</h2>
+          <p className="valor mt-3">
+            {chuvaPct}
+            <span className="ml-1 text-[0.42em] font-normal tracking-normal text-texto-3">%</span>
+          </p>
+          <p className="meta mt-2">
+            <span className="text-texto-2">{nome}</span> · {parcela > 0 ? `soma ${parcela} pontos ao risco` : "não soma ao risco"}
+          </p>
+        </div>
+        <IconeClima src={iconeChuva(chuvaPct)} alt={nomeChuva(chuvaPct)} />
       </header>
     </section>
   );
