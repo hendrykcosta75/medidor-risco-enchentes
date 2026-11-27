@@ -2,21 +2,68 @@
 
 Painel em Next.js (App Router, TypeScript, Tailwind) para mostrar o medidor num projetor 1920×1080: o rio à esquerda, o risco no centro e a chuva à direita, em cartões brancos sobre um céu que muda com a faixa (limpo nas faixas 1–2, nublado nas 3–4, tempestade nas 5–6). Fundo claro aparece melhor em projetor numa sala iluminada.
 
-**Fase 1 (esta):** só o design. Os dados vêm de uma fonte simulada no navegador, no mesmo formato da linha serial do Arduino (`DADOS;nivel_cm;nivel_pct;volume_l;chuva_pct;indice;faixa`). Ainda não há ligação com o Uno.
+Os dados chegam do Arduino pelo `bridge/`, um programa Node que lê a porta serial do Uno (9600 baud) e repassa cada linha ao navegador por WebSocket (`ws://127.0.0.1:8787`). No caminho contrário, ele leva os comandos da aba Saúde até o Uno.
+
+```
+Uno ──USB serial──▶ bridge/ (Node) ──WebSocket──▶ painel (Next.js)
+```
 
 ## Como rodar
 
 ```bash
 cd dashboard
 npm install
-npm run dev
+npm run dev:all
 ```
 
-Abra http://localhost:3000. A tela de abertura fica até a primeira leitura (~2 s, como o Uno reiniciando) e depois mostra o painel.
+Abra http://localhost:3000. O `dev:all` sobe o bridge e o painel juntos; `Ctrl+C` para os dois. O bridge acha a porta do Uno sozinho e, se o cabo soltar, volta a procurar a cada 2 s. A tela de abertura fica até a primeira linha `DADOS` e diz o que está faltando (bridge desligado, Uno não encontrado, outro sketch gravado).
+
+Antes, gravem no Uno o sketch certo:
+
+- **Painel:** `medidor_enchentes`, que manda `DADOS;nivel_cm;nivel_pct;volume_l;chuva_pct;indice;faixa` uma vez por segundo.
+- **Aba Saúde:** `teste_hardware`, que responde aos comandos de um caractere.
+
+Feche o Monitor Serial da Arduino IDE antes: só um programa por vez abre a porta.
+
+### Sem o Arduino
+
+| Comando | O que faz |
+|---|---|
+| `npm run dev:mock` | bridge simulando o `medidor_enchentes` + painel (funciona no Windows também) |
+| `MOCK=1 npm run dev:all` | o mesmo, no macOS e no Linux |
+| `MOCK=teste npm run dev:all` | bridge simulando o `teste_hardware`, para a aba Saúde |
+| http://localhost:3000/?simulada | nem precisa do bridge: a simulação roda no navegador e tem o controle de demo abaixo |
+
+### Escolher a porta à mão
+
+Se o bridge não achar a placa sozinho (clone com chip diferente, duas placas ligadas), passe a porta:
+
+```bash
+PORTA=/dev/ttyACM0 npm run dev:all          # Linux
+PORTA=/dev/cu.usbmodem1401 npm run dev:all  # macOS
+```
+
+No Windows (PowerShell):
+
+```powershell
+$env:PORTA="COM3"; npm run dev:all
+```
+
+**Como descobrir a porta:**
+
+- **Windows:** Gerenciador de Dispositivos → *Portas (COM e LPT)* → "Arduino Uno (COM3)" ou "USB-SERIAL CH340 (COM4)". Também aparece em *Ferramentas → Porta* na Arduino IDE.
+- **Linux:** `ls /dev/ttyACM* /dev/ttyUSB*` (o Uno original é `ttyACM0`; clones com CH340 viram `ttyUSB0`). Se der "permission denied", entre no grupo da porta: `sudo usermod -aG dialout $USER` e saia e entre de novo na sessão.
+- **macOS:** `ls /dev/cu.usbmodem* /dev/cu.usbserial*`.
+
+Outras variáveis do bridge: `BAUD` (padrão 9600), `WS_PORTA` (padrão 8787). Se mudar a `WS_PORTA`, rode o painel com `NEXT_PUBLIC_BRIDGE_URL=ws://127.0.0.1:NOVA_PORTA`.
+
+### Para a apresentação
+
+`npm run build` e depois `npm run start:all` sobem a versão otimizada do painel com o bridge. Abra em tela cheia (F11) no projetor.
 
 ## Controle de demo
 
-O botão `demo`, no canto de baixo à direita, abre um painel para forçar cada situação. Também dá para usar o teclado:
+Só com `?simulada` na URL. O botão `demo`, no canto de baixo à direita, abre um painel para forçar cada situação. Também dá para usar o teclado:
 
 | Tecla | O que faz |
 |---|---|
@@ -33,15 +80,17 @@ O botão `demo`, no canto de baixo à direita, abre um painel para forçar cada 
 
 Em http://localhost:3000/saude ficam os testes da montagem: acender cada LED, a sequência D7 → D2, acender e apagar todos, o diagnóstico elétrico dos LEDs, o bipe do buzzer, a distância do HC-SR04 com o gráfico dos últimos 60 s, o diagnóstico da fiação do TRIG e do ECHO, a leitura bruta do sensor de chuva com os pontos de calibração e um monitor serial para mandar comandos à mão.
 
-Cada botão manda o mesmo comando de um caractere do Monitor Serial (`1`–`6`, `l`, `a`, `d`, `b`, `r`, `u`, `h`), então o Uno precisa estar com o sketch `teste_hardware` gravado. Na fase 1 quem responde é um simulador (`lib/hardware/simulado.ts`) que imita as mesmas linhas do sketch.
+Cada botão manda pelo bridge o mesmo comando de um caractere do Monitor Serial (`1`–`6`, `l`, `a`, `d`, `b`, `r`, `u`, `h`), então o Uno precisa estar com o sketch `teste_hardware` gravado. Se chegarem linhas `DADOS`, a aba avisa que o Uno está com o `medidor_enchentes`. Com `/saude?simulada` quem responde é um simulador no navegador (`lib/hardware/simulado.ts`).
 
 ## Organização
 
 - `lib/protocolo.ts`: parser e formato da linha `DADOS;...`.
 - `lib/faixas.ts`: faixas, cores, nomes da chuva e a mesma histerese do sketch.
-- `lib/fontes/`: a interface `FonteSensor` e a `FonteSimulada`. Na fase 2 entra a fonte do WebSocket do `bridge/` com a mesma interface.
+- `bridge/`: `index.mjs` (serial ↔ WebSocket, procura a porta e reconecta) e `mock.mjs` (Arduino de mentira para `MOCK=1` e `MOCK=teste`).
+- `lib/bridge/cliente.ts`: conexão do navegador com o bridge, com reconexão.
+- `lib/fontes/`: a interface `FonteSensor`, a `FonteWebSocket` (bridge) e a `FonteSimulada`.
 - `hooks/useSensorStream.ts`: devolve `{ leitura, status, ultimaAtualizacao }`, com status `conectando`, `ao vivo`, `sem dados` ou `desconectado`.
-- `lib/hardware/`: comandos e parser das linhas do `teste_hardware`, a interface `FonteHardware` e o simulador.
+- `lib/hardware/`: comandos e parser das linhas do `teste_hardware`, a interface `FonteHardware`, a `HardwareWebSocket` (bridge) e o simulador.
 - `hooks/useHardware.ts`: transforma as linhas do sketch no estado da aba Saúde e expõe `enviar(comando)`.
 - `components/`: céu de fundo, título com água, cards do rio, do risco e da chuva, alertas, tela de abertura, controle de demo e os cards da aba Saúde.
 - `public/icones/`: ícones 3D do Fluent Emoji (Microsoft, MIT); veja `public/icones/LICENCAS.md`.

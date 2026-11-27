@@ -3,6 +3,7 @@
 import { memo, useEffect, useState } from "react";
 import Link from "next/link";
 import { TituloAgua } from "./TituloAgua";
+import { useModoSimulado } from "@/hooks/useModoSimulado";
 
 function HaQuanto({ desde }: { desde: number | null }) {
   const [agora, setAgora] = useState(() => Date.now());
@@ -31,6 +32,8 @@ const ABAS = [
 ] as const;
 
 function TopoBase({ nivelPct, ultimaAtualizacao, fonte, aba, som, aoAlternarSom }: Props) {
+  // trocar de aba mantém o modo simulado
+  const sufixo = useModoSimulado() ? "?simulada" : "";
   return (
     <header className="flex h-12 items-center gap-6 2xl:h-16">
       <h1 className="sr-only">Medidor de enchente</h1>
@@ -42,7 +45,7 @@ function TopoBase({ nivelPct, ultimaAtualizacao, fonte, aba, som, aoAlternarSom 
           {ABAS.map((a) => (
             <Link
               key={a.id}
-              href={a.href}
+              href={a.href + sufixo}
               aria-current={a.id === aba ? "page" : undefined}
               className={`flex h-8 items-center rounded-full px-4 text-[14px] font-medium transition-colors duration-150 2xl:h-10 2xl:px-5 2xl:text-[16px] ${
                 a.id === aba ? "bg-white text-texto shadow-[0_4px_12px_-6px_rgb(16_42_84/0.4)]" : "text-white/85 hover:bg-white/15 hover:text-white"

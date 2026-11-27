@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useReducer } from "react";
+import { useCallback, useEffect, useReducer, useState } from "react";
 import { parseLinhaHardware, type EventoHardware } from "@/lib/hardware/protocolo";
 import type { FonteHardware } from "@/lib/hardware/tipos";
 import type { Conexao } from "@/lib/fontes/tipos";
@@ -99,25 +99,26 @@ function reduzir(s: EstadoHardware, a: Acao): EstadoHardware {
 }
 
 /** Liga a aba de testes a uma FonteHardware e devolve o estado e o enviar(). */
-export function useHardware(fonte: FonteHardware) {
+export function useHardware(fonte: FonteHardware | null) {
   const [estado, despachar] = useReducer(reduzir, INICIAL);
+  const [origem, setOrigem] = useState("");
 
-  useEffect(
-    () =>
-      fonte.iniciar({
-        aoReceberLinha: (texto) => despachar({ tipo: "linha", texto, hora: Date.now() }),
-        aoMudarConexao: (conexao) => despachar({ tipo: "conexao", conexao }),
-      }),
-    [fonte],
-  );
+  useEffect(() => {
+    if (!fonte) return;
+    return fonte.iniciar({
+      aoReceberLinha: (texto) => despachar({ tipo: "linha", texto, hora: Date.now() }),
+      aoMudarConexao: (conexao) => despachar({ tipo: "conexao", conexao }),
+      aoMudarOrigem: setOrigem,
+    });
+  }, [fonte]);
 
   const enviar = useCallback(
     (comando: string) => {
       despachar({ tipo: "linha", texto: comando, hora: Date.now(), enviada: true });
-      fonte.enviar(comando);
+      fonte?.enviar(comando);
     },
     [fonte],
   );
 
-  return { estado, enviar };
+  return { estado, enviar, origem };
 }

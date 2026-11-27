@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo } from "react";
 import {
   CardBuzzer,
   CardChuvaBruta,
@@ -11,16 +11,21 @@ import {
 import { Ceu } from "@/components/Ceu";
 import { Topo } from "@/components/Topo";
 import { useHardware } from "@/hooks/useHardware";
+import { useModoSimulado } from "@/hooks/useModoSimulado";
 import { HardwareSimulado } from "@/lib/hardware/simulado";
+import { HardwareWebSocket } from "@/lib/hardware/websocket";
 
 /**
  * Aba de saúde do hardware: acende os LEDs, bipa o buzzer e mostra as
  * leituras brutas dos sensores usando o sketch teste_hardware.
- * Fase 1: o hardware é simulado. Na fase 2 a fonte vem do bridge/.
+ * Fala com o Uno pelo bridge/; com ?simulada usa o HardwareSimulado.
  */
 export default function Saude() {
-  const [fonte] = useState(() => new HardwareSimulado());
-  const { estado, enviar } = useHardware(fonte);
+  const simulada = useModoSimulado();
+  const fonte = useMemo(() => (simulada === null ? null : simulada ? new HardwareSimulado() : new HardwareWebSocket()), [simulada]);
+  const { estado, enviar, origem } = useHardware(fonte);
+  // linhas DADOS: o Uno está com o medidor_enchentes, que não responde a comandos
+  const medidorGravado = estado.log.slice(-6).some((l) => !l.enviada && l.texto.startsWith("DADOS;"));
 
   return (
     <>
@@ -32,11 +37,12 @@ export default function Saude() {
         <Topo
           nivelPct={45}
           ultimaAtualizacao={estado.ultimaLeitura}
-          fonte="hardware simulado"
+          fonte={simulada ? "hardware simulado" : origem}
           aba="saude"
         />
 
-        <p className="-mt-2 text-[13px] text-white/85 2xl:-mt-4 2xl:text-[15px]">
+        <p className={`-mt-2 text-[13px] 2xl:-mt-4 2xl:text-[15px] ${medidorGravado ? "font-medium text-white" : "text-white/85"}`}>
+          {medidorGravado && "O Uno está mandando linhas DADOS, então está com o medidor_enchentes. "}
           Para testar a montagem, grave o sketch{" "}
           <span className="font-mono text-white">teste_hardware</span> no Uno. O{" "}
           <span className="font-mono text-white">medidor_enchentes</span> não

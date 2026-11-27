@@ -4,24 +4,33 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "bridge": "node bridge/index.mjs",
+    "bridge:mock": "node bridge/index.mjs --mock",
+    "dev:all": "concurrently -k -n bridge,painel -c cyan,magenta \"npm:bridge\" \"npm:dev\"",
+    "dev:mock": "concurrently -k -n bridge,painel -c cyan,magenta \"npm:bridge:mock\" \"npm:dev\"",
     "build": "next build",
     "start": "next start",
+    "start:all": "concurrently -k -n bridge,painel -c cyan,magenta \"npm:bridge\" \"npm:start\"",
     "lint": "eslint"
   },
   "dependencies": {
+    "@serialport/parser-readline": "^12.0.0",
+    "next": "15.5.29",
     "react": "19.1.0",
     "react-dom": "19.1.0",
-    "next": "15.5.29"
+    "serialport": "^12.0.0",
+    "ws": "^8.23.0"
   },
   "devDependencies": {
-    "typescript": "^5",
+    "@eslint/eslintrc": "^3",
+    "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "@tailwindcss/postcss": "^4",
-    "tailwindcss": "^4",
+    "concurrently": "^9.2.5",
     "eslint": "^9",
     "eslint-config-next": "15.5.29",
-    "@eslint/eslintrc": "^3"
+    "tailwindcss": "^4",
+    "typescript": "^5"
   }
 }
