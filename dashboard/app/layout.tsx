@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   description: "Painel do medidor de risco de enchentes (IC/UFAL)",
 };
 
-export const viewport: Viewport = { themeColor: "#050A14" };
+export const viewport: Viewport = { themeColor: "#2F86E8" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

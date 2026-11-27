@@ -7,8 +7,8 @@ import { useContagem } from "@/hooks/useMovimento";
 
 const C = 200; // centro do viewBox 400×400
 const R = 184;
-const ESPESSURA = 14;
-const FOLGA = 4; // graus entre segmentos
+const ESPESSURA = 18;
+const FOLGA = 9; // graus entre segmentos
 
 function arco(i: number) {
   const ini = ((-90 + i * 60 + FOLGA / 2) * Math.PI) / 180;
@@ -53,10 +53,10 @@ function CardRiscoBase({ indice, faixa, nivelPct, chuvaPct }: Props) {
                 d={d}
                 fill="none"
                 strokeWidth={ESPESSURA}
-                strokeLinecap="butt"
+                strokeLinecap="round"
                 className={aceso && f === 6 ? "pisca-led" : undefined}
                 style={{
-                  stroke: aceso ? FAIXAS[f].cor : "rgb(148 190 255 / 0.10)",
+                  stroke: aceso ? FAIXAS[f].cor : "#E6EEF8",
                   transition: "stroke 400ms cubic-bezier(0.16,1,0.3,1)",
                 }}
               />
@@ -75,8 +75,9 @@ function CardRiscoBase({ indice, faixa, nivelPct, chuvaPct }: Props) {
                 textAnchor="middle"
                 dominantBaseline="central"
                 fontFamily="var(--font-geist-mono)"
-                fontSize="12"
-                fill={aceso ? "#E8F1FF" : "#4A5F7E"}
+                fontSize="13"
+                fill={aceso ? "#0F2540" : "#A9B8CC"}
+                fontWeight={aceso ? 600 : 400}
               >
                 {i + 1}
               </text>
@@ -86,16 +87,16 @@ function CardRiscoBase({ indice, faixa, nivelPct, chuvaPct }: Props) {
 
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
           <p
-            className="tabular font-semibold leading-none text-texto"
-            style={{ fontSize: "min(144px, 26cqw)", letterSpacing: "-0.04em" }}
+            className="tabular font-medium leading-none text-texto"
+            style={{ fontSize: "min(168px, 30cqw)", letterSpacing: "-0.05em" }}
             aria-live="polite"
             aria-label={`Risco ${indice}%`}
           >
             <span ref={numeroRef} />
             <span className="ml-[0.04em] text-[0.36em] font-normal tracking-normal text-texto-3">%</span>
           </p>
-          <p className="mt-[4cqw] font-medium" style={{ fontSize: "clamp(14px, 4.4cqw, 26px)" }}>
-            <span style={{ color: info.cor, transition: "color 400ms cubic-bezier(0.16,1,0.3,1)" }}>{info.nome}</span>
+          <p className="mt-[4cqw] font-semibold" style={{ fontSize: "clamp(14px, 4.4cqw, 26px)" }}>
+            <span style={{ color: info.corTexto, transition: "color 400ms cubic-bezier(0.16,1,0.3,1)" }}>{info.nome}</span>
           </p>
           <p className="mt-[2cqw] tabular text-texto-3" style={{ fontSize: "clamp(12px, 3cqw, 17px)" }}>
             nível <span className="text-texto-2">{nivelPct}</span> + chuva <span className="text-texto-2">{parcelaChuva(chuvaPct)}</span>

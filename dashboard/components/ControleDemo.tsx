@@ -54,7 +54,7 @@ export function ControleDemo({ fonte }: { fonte: FonteSimulada }) {
         aria-pressed={ativo}
         title={titulo}
         className={`flex h-8 items-center justify-center gap-1.5 rounded-md text-[13px] tabular transition-colors duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-texto-3 ${extra} ${
-          ativo ? "bg-white/[0.08] font-medium text-texto" : "text-texto-2 hover:bg-white/[0.04] hover:text-texto"
+          ativo ? "bg-texto/[0.07] font-medium text-texto" : "text-texto-2 hover:bg-texto/[0.04] hover:text-texto"
         }`}
       >
         {conteudo}
@@ -65,7 +65,7 @@ export function ControleDemo({ fonte }: { fonte: FonteSimulada }) {
   return (
     <div className="fixed bottom-6 right-6 z-[45] flex flex-col items-end gap-2">
       {aberto && (
-        <div className="w-[296px] rounded-xl border border-borda-forte bg-elevado p-3 shadow-[0_16px_32px_-16px_rgba(0,0,0,0.8)]">
+        <div className="w-[296px] rounded-xl border border-borda bg-white p-3 shadow-[0_16px_40px_-20px_rgb(16_42_84/0.45)]">
           <div className="mb-2 flex h-6 items-center justify-between px-1">
             <p className="text-[13px] text-texto-2">Dados simulados</p>
             <button type="button" onClick={() => setOculto(true)} className="text-[12px] text-texto-3 hover:text-texto-2" title="H traz de volta">
@@ -78,7 +78,7 @@ export function ControleDemo({ fonte }: { fonte: FonteSimulada }) {
             {FAIXAS_LISTA.map((f) =>
               botao(
                 { tipo: "faixa", faixa: f },
-                <span style={{ color: igual(modo, { tipo: "faixa", faixa: f }) ? FAIXAS[f].cor : undefined }}>{f}</span>,
+                <span style={{ color: igual(modo, { tipo: "faixa", faixa: f }) ? FAIXAS[f].corTexto : undefined }}>{f}</span>,
                 `${FAIXAS[f].nome} (tecla ${f})`,
               ),
             )}

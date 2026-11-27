@@ -17,8 +17,8 @@ function Botao({ children, onClick, ativo = false, titulo, submit = false }: { c
       onClick={onClick}
       title={titulo}
       aria-pressed={ativo || undefined}
-      className={`h-9 whitespace-nowrap rounded-md border px-3 text-[14px] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-texto-3 2xl:px-4 2xl:text-[15px] ${
-        ativo ? "border-borda-forte bg-white/[0.08] text-texto" : "border-borda text-texto-2 hover:bg-white/[0.04] hover:text-texto"
+      className={`h-9 whitespace-nowrap rounded-full px-4 text-[14px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agua 2xl:h-10 2xl:px-5 2xl:text-[15px] ${
+        ativo ? "bg-texto text-white" : "bg-elevado text-texto hover:bg-[#E3ECF7]"
       }`}
     >
       {children}
@@ -64,12 +64,12 @@ function CardLedsBase({ leds, sequencia, diag, enviar }: { leds: boolean[]; sequ
           const aceso = leds[i];
           return (
             <li key={pino} className="grid min-h-14 flex-1 grid-cols-[40px_1fr_48px_120px_96px] items-center gap-x-4 border-b border-borda">
-              {/* o LED em si: um retângulo aceso ou apagado, como na protoboard */}
+              {/* o LED em si: apagado fica na cor dele bem clara, aceso na cor cheia */}
               <span
-                className="h-4 w-8 rounded-[4px] border transition-colors duration-150"
+                className="h-5 w-5 rounded-full transition-[background-color,box-shadow] duration-150"
                 style={{
-                  background: aceso ? cor : "transparent",
-                  borderColor: aceso ? cor : "rgb(148 190 255 / 0.18)",
+                  background: aceso ? cor : `${cor}26`,
+                  boxShadow: aceso ? `0 0 0 4px ${cor}33` : "inset 0 0 0 1px rgb(15 37 64 / 0.08)",
                 }}
                 aria-label={aceso ? "aceso" : "apagado"}
               />
@@ -77,7 +77,7 @@ function CardLedsBase({ leds, sequencia, diag, enviar }: { leds: boolean[]; sequ
                 LED {i + 1} <span className="text-texto-3">· {NOMES_LED[i]}</span>
               </span>
               <span className="font-mono text-[14px] tabular text-texto-2">D{pino}</span>
-              <span className={`text-[14px] ${diag[i] === "falha" ? "text-[#F87171]" : diag[i] === "ok" ? "text-texto-2" : "text-texto-3"}`}>
+              <span className={`text-[14px] ${diag[i] === "falha" ? "text-[#DC2626]" : diag[i] === "ok" ? "text-texto-2" : "text-texto-3"}`}>
                 {diag[i] === "ok" ? "Conduz" : diag[i] === "falha" ? "Sem caminho" : "—"}
               </span>
               <Botao onClick={() => enviar(COMANDOS.segurarLed(i))} ativo={aceso && !todosAcesos && !sequencia} titulo={`Comando ${i + 1}`}>
@@ -146,11 +146,11 @@ function GraficoDistancia({ historico }: { historico: (number | null)[] }) {
         <div className="relative min-h-0 flex-1 border-b border-borda-forte">
           <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden>
             {[0.25, 0.5, 0.75].map((f) => (
-              <line key={f} x1="0" x2={w} y1={h * f} y2={h * f} stroke="rgb(148 190 255 / 0.07)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+              <line key={f} x1="0" x2={w} y1={h * f} y2={h * f} stroke="rgb(15 37 64 / 0.07)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
             ))}
-            <line x1="0" x2={w} y1="0" y2="0" stroke="rgb(148 190 255 / 0.07)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+            <line x1="0" x2={w} y1="0" y2="0" stroke="rgb(15 37 64 / 0.07)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
             {trechos.map((t, i) => (
-              <polyline key={i} points={t} fill="none" stroke="#38BDF8" strokeWidth="1.5" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+              <polyline key={i} points={t} fill="none" stroke="#0284C7" strokeWidth="1.5" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
             ))}
           </svg>
         </div>
@@ -171,7 +171,7 @@ function CardUltrassomBase({ estado, enviar }: { estado: EstadoHardware; enviar:
       <Cabecalho titulo="Ultrassônico HC-SR04" detalhe="TRIG D9 · ECHO D10" />
       <p className="valor mt-4">
         {semEco ? (
-          <span className="text-[#F87171]">Sem eco</span>
+          <span className="text-[#DC2626]">Sem eco</span>
         ) : distanciaCm === null ? (
           <span className="text-texto-3">—</span>
         ) : (
@@ -196,7 +196,7 @@ function CardUltrassomBase({ estado, enviar }: { estado: EstadoHardware; enviar:
               <span className="font-mono tabular text-texto-3">
                 D9 {dg.d9 ?? "—"} · D10 {dg.d10 ?? "—"}
               </span>
-              <span className={`ml-3 ${dg.ok === false ? "text-[#F87171]" : "text-texto-2"}`}>
+              <span className={`ml-3 ${dg.ok === false ? "text-[#DC2626]" : "text-texto-2"}`}>
                 {dg.ok ? "Ligação correta" : dg.conclusao ?? "…"}
               </span>
             </>
@@ -244,7 +244,7 @@ function CardChuvaBrutaBase({ adc }: { adc: number | null }) {
 
       {/* escala do ADC com os pontos de calibração */}
       <div className="relative mt-6 h-10">
-        <div className="absolute inset-x-0 top-3 h-1.5 rounded-[2px] bg-white/[0.06]" />
+        <div className="absolute inset-x-0 top-3 h-1.5 rounded-[2px] bg-texto/[0.07]" />
         <div
           className="absolute top-3 h-1.5 rounded-[2px] bg-texto-3/40"
           style={{ left: posicao(CONFIG.chuvaAdcMolhado), right: 0 }}
@@ -261,7 +261,7 @@ function CardChuvaBrutaBase({ adc }: { adc: number | null }) {
 
       <p className="mt-4 text-[14px] text-texto-2 2xl:text-[15px]">
         {suspeito ? (
-          <span className="text-[#F87171]">Leitura perto de 0: cabo do AO solto ou sensor sem 5 V.</span>
+          <span className="text-[#DC2626]">Leitura perto de 0: cabo do AO solto ou sensor sem 5 V.</span>
         ) : pct === null ? (
           "Aguardando leitura"
         ) : (
@@ -308,7 +308,7 @@ function MonitorSerialBase({ log, enviar }: { log: LinhaLog[]; enviar: Enviar })
           const el = e.currentTarget;
           setSeguir(el.scrollHeight - el.scrollTop - el.clientHeight < 24);
         }}
-        className="mt-4 min-h-0 flex-1 overflow-y-auto rounded-lg border border-borda bg-black/20 px-4 py-3 font-mono text-[12px] leading-[20px] 2xl:text-[13px] 2xl:leading-[22px]"
+        className="mt-4 min-h-0 flex-1 overflow-y-auto rounded-2xl bg-elevado px-4 py-3 font-mono text-[12px] leading-[20px] 2xl:text-[13px] 2xl:leading-[22px]"
         role="log"
         aria-live="off"
       >
@@ -336,7 +336,7 @@ function MonitorSerialBase({ log, enviar }: { log: LinhaLog[]; enviar: Enviar })
           onChange={(e) => setTexto(e.target.value)}
           placeholder="Comando (1–6, l, a, d, u, b, r, h)"
           maxLength={8}
-          className="h-9 min-w-0 flex-1 rounded-md border border-borda bg-transparent px-3 font-mono text-[13px] text-texto placeholder:text-texto-3 focus:border-borda-forte focus:outline-none"
+          className="h-9 min-w-0 flex-1 rounded-full bg-elevado px-4 font-mono text-[13px] text-texto placeholder:text-texto-3 focus:outline-none focus:ring-2 focus:ring-agua 2xl:h-10"
           aria-label="Comando para o Arduino"
         />
         <Botao submit titulo="Enter também envia">

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Vinheta } from "@/components/Alertas";
 import { Carregamento } from "@/components/Carregamento";
+import { Ceu } from "@/components/Ceu";
 import { CardChuva } from "@/components/CardChuva";
 import { CardRio } from "@/components/CardRio";
 import { CardRisco } from "@/components/CardRisco";
@@ -30,6 +31,7 @@ export default function Painel() {
 
   return (
     <>
+      <Ceu faixa={leitura?.faixa ?? null} />
       <main
         className="flex h-screen flex-col gap-6 p-6 2xl:gap-8 2xl:p-12"
         data-sem-dados={semDados}
@@ -52,7 +54,7 @@ export default function Painel() {
             className={`pointer-events-none absolute left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2 transition-opacity duration-150 ${semDados ? "opacity-100" : "opacity-0"}`}
             role="status"
           >
-            <div className="w-[440px] rounded-xl border border-borda-forte bg-elevado p-6 shadow-[0_16px_32px_-16px_rgba(0,0,0,0.8)] 2xl:w-[520px]">
+            <div className="w-[440px] rounded-3xl bg-white p-8 shadow-[0_24px_60px_-24px_rgb(16_42_84/0.55)] 2xl:w-[520px]">
               <p className="text-[17px] font-medium text-texto 2xl:text-[20px]">
                 {status === "desconectado" ? "Arduino desconectado" : "Sem dados do Arduino"}
               </p>

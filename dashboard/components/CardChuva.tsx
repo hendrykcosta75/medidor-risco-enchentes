@@ -1,7 +1,7 @@
 "use client";
 
-import { memo, useEffect, useRef } from "react";
-import { nomeChuva, parcelaChuva } from "@/lib/faixas";
+import { memo, useEffect, useRef, useState } from "react";
+import { iconeChuva, nomeChuva, parcelaChuva } from "@/lib/faixas";
 import { useReducedMotion } from "@/hooks/useMovimento";
 
 // Canvas de chuva inspirado no pen "Rain" de Caleb Miller: object pooling,
@@ -23,7 +23,7 @@ interface Respingo {
 }
 
 const GRAVIDADE = 1800; // px/s² dos respingos
-const COR = "203, 215, 235"; // cinza-azulado claro: não compete com o azul da água
+const COR = "37, 99, 170"; // azul acinzentado: aparece no cartão branco sem gritar
 
 function ChuvaCanvas({ chuvaPct }: { chuvaPct: number }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -101,7 +101,7 @@ function ChuvaCanvas({ chuvaPct }: { chuvaPct: number }) {
       for (const camada of [false, true]) {
         ctx.beginPath();
         ctx.lineWidth = camada ? 1.5 : 1;
-        ctx.strokeStyle = `rgba(${COR}, ${camada ? 0.6 : 0.22})`;
+        ctx.strokeStyle = `rgba(${COR}, ${camada ? 0.45 : 0.16})`;
         for (let i = gotas.length - 1; i >= 0; i--) {
           const g = gotas[i];
           if (g.perto !== camada) continue;
@@ -132,7 +132,7 @@ function ChuvaCanvas({ chuvaPct }: { chuvaPct: number }) {
       }
 
       // respingos
-      ctx.fillStyle = `rgba(${COR}, 0.45)`;
+      ctx.fillStyle = `rgba(${COR}, 0.35)`;
       ctx.beginPath();
       for (let i = respingos.length - 1; i >= 0; i--) {
         const r = respingos[i];
@@ -172,6 +172,26 @@ function ChuvaCanvas({ chuvaPct }: { chuvaPct: number }) {
   );
 }
 
+/** Ícone 3D grande; ao trocar, o novo entra por cima do antigo. */
+function IconeClima({ src, alt }: { src: string; alt: string }) {
+  const [atual, setAtual] = useState(src);
+  const [anterior, setAnterior] = useState<string | null>(null);
+  if (src !== atual) {
+    setAnterior(atual);
+    setAtual(src);
+  }
+  return (
+    <div className="flutua pointer-events-none absolute right-4 top-4 aspect-square w-[42%] max-w-[220px] 2xl:right-6 2xl:top-6" aria-hidden>
+      {anterior && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img key={anterior} src={anterior} alt="" className="saindo-icone absolute inset-0 h-full w-full object-contain" onAnimationEnd={() => setAnterior(null)} />
+      )}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img key={atual} src={atual} alt={alt} className="entrando-icone absolute inset-0 h-full w-full object-contain drop-shadow-[0_12px_16px_rgb(16_42_84/0.18)]" />
+    </div>
+  );
+}
+
 function CardChuvaBase({ chuvaPct }: { chuvaPct: number }) {
   const nome = nomeChuva(chuvaPct);
   const parcela = parcelaChuva(chuvaPct);
@@ -181,6 +201,7 @@ function CardChuvaBase({ chuvaPct }: { chuvaPct: number }) {
       <div className="leitura absolute inset-0">
         <ChuvaCanvas chuvaPct={chuvaPct} />
       </div>
+      <IconeClima src={iconeChuva(chuvaPct)} alt={nomeChuva(chuvaPct)} />
       <header className="leitura relative">
         <h2 className="rotulo">Chuva</h2>
         <p className="valor mt-3">

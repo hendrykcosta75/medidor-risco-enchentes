@@ -16,18 +16,31 @@ export const CONFIG = {
 export interface InfoFaixa {
   faixa: Faixa;
   nome: string;
+  /** traço do anel e gráficos, sobre branco */
   cor: string;
+  /** texto sobre branco (contraste AA) */
+  corTexto: string;
+  /** clima do céu de fundo */
+  ceu: "limpo" | "nublado" | "tempestade";
   led: string;
 }
 
 export const FAIXAS: Record<Faixa, InfoFaixa> = {
-  1: { faixa: 1, nome: "Normal", cor: "#34D399", led: "verde" },
-  2: { faixa: 2, nome: "Normal, subindo", cor: "#A3E635", led: "verde" },
-  3: { faixa: 3, nome: "Atenção", cor: "#FACC15", led: "amarelo" },
-  4: { faixa: 4, nome: "Alerta", cor: "#FB923C", led: "laranja" },
-  5: { faixa: 5, nome: "Perigo", cor: "#F87171", led: "vermelho" },
-  6: { faixa: 6, nome: "Transbordo", cor: "#FF4D5E", led: "vermelho piscando" },
+  1: { faixa: 1, nome: "Normal", cor: "#10B981", corTexto: "#047857", ceu: "limpo", led: "verde" },
+  2: { faixa: 2, nome: "Normal, subindo", cor: "#84CC16", corTexto: "#4D7C0F", ceu: "limpo", led: "verde" },
+  3: { faixa: 3, nome: "Atenção", cor: "#EAB308", corTexto: "#A16207", ceu: "nublado", led: "amarelo" },
+  4: { faixa: 4, nome: "Alerta", cor: "#F97316", corTexto: "#C2410C", ceu: "nublado", led: "laranja" },
+  5: { faixa: 5, nome: "Perigo", cor: "#EF4444", corTexto: "#B91C1C", ceu: "tempestade", led: "vermelho" },
+  6: { faixa: 6, nome: "Transbordo", cor: "#DC2626", corTexto: "#B91C1C", ceu: "tempestade", led: "vermelho piscando" },
 };
+
+/** Ícone 3D (Fluent Emoji) de cada intensidade de chuva. */
+export function iconeChuva(pct: number): string {
+  if (pct <= 0) return "/icones/sun.png";
+  if (pct < 35) return "/icones/sun_behind_rain_cloud.png";
+  if (pct < 70) return "/icones/cloud_with_rain.png";
+  return "/icones/cloud_with_lightning_and_rain.png";
+}
 
 /** Mesmos nomes do nomeChuva() do sketch. */
 export function nomeChuva(pct: number): string {

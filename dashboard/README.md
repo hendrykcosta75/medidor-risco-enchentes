@@ -1,6 +1,6 @@
 # Dashboard do medidor de enchente
 
-Painel em Next.js (App Router, TypeScript, Tailwind) para mostrar o medidor num projetor 1920×1080: o rio à esquerda, o risco no centro e a chuva à direita.
+Painel em Next.js (App Router, TypeScript, Tailwind) para mostrar o medidor num projetor 1920×1080: o rio à esquerda, o risco no centro e a chuva à direita, em cartões brancos sobre um céu que muda com a faixa (limpo nas faixas 1–2, nublado nas 3–4, tempestade nas 5–6). Fundo claro aparece melhor em projetor numa sala iluminada.
 
 **Fase 1 (esta):** só o design. Os dados vêm de uma fonte simulada no navegador, no mesmo formato da linha serial do Arduino (`DADOS;nivel_cm;nivel_pct;volume_l;chuva_pct;indice;faixa`). Ainda não há ligação com o Uno.
 
@@ -43,6 +43,7 @@ Cada botão manda o mesmo comando de um caractere do Monitor Serial (`1`–`6`, 
 - `hooks/useSensorStream.ts`: devolve `{ leitura, status, ultimaAtualizacao }`, com status `conectando`, `ao vivo`, `sem dados` ou `desconectado`.
 - `lib/hardware/`: comandos e parser das linhas do `teste_hardware`, a interface `FonteHardware` e o simulador.
 - `hooks/useHardware.ts`: transforma as linhas do sketch no estado da aba Saúde e expõe `enviar(comando)`.
-- `components/`: título com água, cards do rio, do risco e da chuva, alertas, tela de abertura, controle de demo e os cards da aba Saúde.
+- `components/`: céu de fundo, título com água, cards do rio, do risco e da chuva, alertas, tela de abertura, controle de demo e os cards da aba Saúde.
+- `public/icones/`: ícones 3D do Fluent Emoji (Microsoft, MIT); veja `public/icones/LICENCAS.md`.
 
-Com `prefers-reduced-motion`, as ondas param, a chuva diminui e os alertas deixam de piscar.
+Com `prefers-reduced-motion`, as ondas e as nuvens param, a chuva diminui, os ícones não flutuam e os alertas deixam de piscar.

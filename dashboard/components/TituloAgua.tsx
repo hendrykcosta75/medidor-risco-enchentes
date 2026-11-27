@@ -18,7 +18,7 @@ interface Props {
 /**
  * Texto como máscara SVG com um pattern de onda rolando de lado e subindo
  * (pen "SVG Text Filling with Water", Lucas Bebber). Por baixo fica uma
- * cópia escura do texto, para ele ser legível vazio.
+ * cópia branca do texto, para ele ser legível vazio.
  */
 function TituloAguaBase({ nivelPct = 0, modo, fonte, className }: Props) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
@@ -83,9 +83,9 @@ function TituloAguaBase({ nivelPct = 0, modo, fonte, className }: Props) {
     >
       <defs>
         <linearGradient id={`g${id}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#7DD3FC" />
-          <stop offset="0.45" stopColor="#38BDF8" />
-          <stop offset="1" stopColor="#0369A1" />
+          <stop offset="0" stopColor="#0EA5E9" />
+          <stop offset="0.45" stopColor="#0369A1" />
+          <stop offset="1" stopColor="#0C4A6E" />
         </linearGradient>
         <pattern id={`p${id}`} width={PERIODO} height={600} patternUnits="userSpaceOnUse">
           <path
@@ -95,8 +95,8 @@ function TituloAguaBase({ nivelPct = 0, modo, fonte, className }: Props) {
           <path
             d={`M0 ${CRISTA} C ${PERIODO * 0.25} 0, ${PERIODO * 0.25} 0, ${PERIODO * 0.5} ${CRISTA} S ${PERIODO * 0.75} ${CRISTA * 2}, ${PERIODO} ${CRISTA}`}
             fill="none"
-            stroke="#E0F2FE"
-            strokeOpacity="0.75"
+            stroke="#FFFFFF"
+            strokeOpacity="0.9"
             strokeWidth="2.5"
           />
         </pattern>
@@ -113,8 +113,8 @@ function TituloAguaBase({ nivelPct = 0, modo, fonte, className }: Props) {
         </mask>
       </defs>
 
-      {/* cópia escura: o título vazio */}
-      <text ref={textoRef} {...textoProps} fill={modo === "loop" ? "#6B82A3" : "#1A2B45"} fillOpacity={modo === "loop" ? 0.45 : 1}>
+      {/* cópia branca: o título vazio, sobre o céu */}
+      <text ref={textoRef} {...textoProps} fill="#FFFFFF" fillOpacity={modo === "loop" ? 0.55 : 0.95}>
         {TEXTO}
       </text>
 

@@ -31,15 +31,14 @@ export function Carregamento({ pronto, mensagem }: { pronto: boolean; mensagem: 
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden transition-opacity duration-[600ms] ease-agua ${
+      className={`ceu-limpo fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden transition-opacity duration-[600ms] ease-agua ${
         fase === "saindo" ? "opacity-0" : "opacity-100"
       }`}
-      style={{ background: "radial-gradient(1200px 600px at 50% 110%, #0B2A4A 0%, #050A14 60%) #050A14" }}
       aria-busy={fase === "loop"}
     >
       <TituloAgua modo={fase === "loop" ? "loop" : "cheio"} fonte="clamp(28px, 5vw, 96px)" />
       <p
-        className={`meta mt-10 text-center transition-opacity duration-300 ${fase === "loop" ? "opacity-100" : "opacity-0"}`}
+        className={`mt-10 text-center text-[15px] text-white/85 transition-opacity duration-300 ${fase === "loop" ? "opacity-100" : "opacity-0"}`}
         role="status"
       >
         {mensagem}
@@ -52,7 +51,7 @@ export function Carregamento({ pronto, mensagem }: { pronto: boolean; mensagem: 
         aria-hidden
       >
         <div className="onda onda-1" style={{ backgroundImage: ONDA }} />
-        <div className="absolute inset-0" style={{ background: "linear-gradient(#38BDF8 0%, #0EA5E9 10%, #075985 60%, #050A14 100%)" }} />
+        <div className="absolute inset-0" style={{ background: "linear-gradient(#38BDF8 0%, #0EA5E9 12%, #0369A1 70%, #075985 100%)" }} />
       </div>
     </div>
   );

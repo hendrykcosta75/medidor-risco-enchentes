@@ -38,14 +38,14 @@ function TopoBase({ nivelPct, ultimaAtualizacao, fonte, aba, som, aoAlternarSom 
         <TituloAgua modo="nivel" nivelPct={nivelPct} fonte="clamp(20px, 3.33vw, 64px)" />
       </div>
       <nav className="flex flex-1 justify-center" aria-label="Abas">
-        <div className="flex gap-1 rounded-lg border border-borda p-1">
+        <div className="flex gap-1 rounded-full bg-white/20 p-1">
           {ABAS.map((a) => (
             <Link
               key={a.id}
               href={a.href}
               aria-current={a.id === aba ? "page" : undefined}
-              className={`flex h-8 items-center rounded-md px-3 text-[14px] transition-colors duration-150 2xl:h-9 2xl:px-4 2xl:text-[15px] ${
-                a.id === aba ? "bg-white/[0.08] font-medium text-texto" : "text-texto-3 hover:bg-white/[0.04] hover:text-texto-2"
+              className={`flex h-8 items-center rounded-full px-4 text-[14px] font-medium transition-colors duration-150 2xl:h-10 2xl:px-5 2xl:text-[16px] ${
+                a.id === aba ? "bg-white text-texto shadow-[0_4px_12px_-6px_rgb(16_42_84/0.4)]" : "text-white/85 hover:bg-white/15 hover:text-white"
               }`}
             >
               {a.rotulo}
@@ -55,7 +55,7 @@ function TopoBase({ nivelPct, ultimaAtualizacao, fonte, aba, som, aoAlternarSom 
       </nav>
 
       <div className="flex shrink-0 items-center gap-4">
-        <p className="meta flex items-center gap-2 whitespace-nowrap">
+        <p className="flex items-center gap-2 whitespace-nowrap text-[13px] text-white/85 2xl:text-[15px]">
           <span className="tabular">
             <HaQuanto desde={ultimaAtualizacao} />
           </span>
@@ -70,7 +70,7 @@ function TopoBase({ nivelPct, ultimaAtualizacao, fonte, aba, som, aoAlternarSom 
             onClick={aoAlternarSom}
             aria-pressed={som}
             title={som ? "Silenciar o alarme do transbordo" : "Ligar o som no transbordo"}
-            className="flex h-8 w-8 items-center justify-center rounded-md border border-borda text-texto-3 transition-colors duration-150 hover:bg-white/[0.04] hover:text-texto focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-texto-3"
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-white transition-colors duration-150 hover:bg-white/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white 2xl:h-10 2xl:w-10"
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <path d="M11 5 6 9H2v6h4l5 4V5z" />
