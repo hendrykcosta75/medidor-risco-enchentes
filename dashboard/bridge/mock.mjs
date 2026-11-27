@@ -122,8 +122,12 @@ function teste(linha) {
   });
   const id = setInterval(() => emFila(leitura), 1000);
 
+  // como o Serial.read() do sketch: cada caractere é um comando ("aa" = dois)
   const enviar = (texto) => {
-    const c = texto.trim().toLowerCase()[0];
+    for (const c of texto.trim().toLowerCase()) comando(c);
+    return true;
+  };
+  const comando = (c) => {
     if (!c) return true;
     emFila(async () => {
       if (c === "l") await testarLeds();

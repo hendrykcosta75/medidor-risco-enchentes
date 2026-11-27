@@ -24,8 +24,6 @@ export default function Saude() {
   const simulada = useModoSimulado();
   const fonte = useMemo(() => (simulada === null ? null : simulada ? new HardwareSimulado() : new HardwareWebSocket()), [simulada]);
   const { estado, enviar, origem } = useHardware(fonte);
-  // linhas DADOS: o Uno está com o medidor_enchentes, que não responde a comandos
-  const medidorGravado = estado.log.slice(-6).some((l) => !l.enviada && l.texto.startsWith("DADOS;"));
 
   return (
     <>
@@ -40,14 +38,6 @@ export default function Saude() {
           fonte={simulada ? "hardware simulado" : origem}
           aba="saude"
         />
-
-        <p className={`-mt-2 text-[13px] 2xl:-mt-4 2xl:text-[15px] ${medidorGravado ? "font-medium text-white" : "text-white/85"}`}>
-          {medidorGravado && "O Uno está mandando linhas DADOS, então está com o medidor_enchentes. "}
-          Para testar a montagem, grave o sketch{" "}
-          <span className="font-mono text-white">teste_hardware</span> no Uno. O{" "}
-          <span className="font-mono text-white">medidor_enchentes</span> não
-          responde a comandos.
-        </p>
 
         <div className="grid min-h-0 flex-1 grid-cols-[1.1fr_1fr_1fr] gap-4">
           <CardLeds
