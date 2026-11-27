@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Aviso, Vinheta } from "@/components/Alertas";
+import { Vinheta } from "@/components/Alertas";
 import { Carregamento } from "@/components/Carregamento";
 import { CardChuva } from "@/components/CardChuva";
 import { CardRio } from "@/components/CardRio";
@@ -40,7 +40,6 @@ export default function Painel() {
           fonte="fonte simulada"
           som={som}
           aoAlternarSom={alternarSom}
-          aviso={<Aviso faixa={faixaVisivel} indice={l.indice} />}
         />
 
         <div className="relative grid min-h-0 flex-1 grid-cols-[1fr_1.3fr_1fr] gap-4">

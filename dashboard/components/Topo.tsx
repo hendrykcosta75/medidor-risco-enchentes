@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useEffect, useState, type ReactNode } from "react";
+import { memo, useEffect, useState } from "react";
 import { TituloAgua } from "./TituloAgua";
 
 function HaQuanto({ desde }: { desde: number | null }) {
@@ -20,17 +20,16 @@ interface Props {
   fonte: string;
   som: boolean;
   aoAlternarSom: () => void;
-  aviso?: ReactNode;
 }
 
-function TopoBase({ nivelPct, ultimaAtualizacao, fonte, som, aoAlternarSom, aviso }: Props) {
+function TopoBase({ nivelPct, ultimaAtualizacao, fonte, som, aoAlternarSom }: Props) {
   return (
     <header className="flex h-12 items-center gap-6 2xl:h-16">
       <h1 className="sr-only">Medidor de enchente</h1>
       <div className="min-w-[45%] flex-[0_1_auto]">
         <TituloAgua modo="nivel" nivelPct={nivelPct} fonte="clamp(20px, 3.33vw, 64px)" />
       </div>
-      <div className="flex flex-1 justify-end">{aviso}</div>
+      <div className="flex-1" />
 
       <div className="flex shrink-0 items-center gap-4">
         <p className="meta flex items-center gap-2 whitespace-nowrap">

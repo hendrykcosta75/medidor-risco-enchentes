@@ -23,7 +23,7 @@ interface Respingo {
 }
 
 const GRAVIDADE = 1800; // px/s² dos respingos
-const COR = "212, 212, 216"; // zinc-300: a chuva é neutra, o azul fica só com a água
+const COR = "203, 215, 235"; // cinza-azulado claro: não compete com o azul da água
 
 function ChuvaCanvas({ chuvaPct }: { chuvaPct: number }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);

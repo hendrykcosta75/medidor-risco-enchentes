@@ -56,7 +56,7 @@ function CardRiscoBase({ indice, faixa, nivelPct, chuvaPct }: Props) {
                 strokeLinecap="butt"
                 className={aceso && f === 6 ? "pisca-led" : undefined}
                 style={{
-                  stroke: aceso ? FAIXAS[f].cor : "rgb(255 255 255 / 0.07)",
+                  stroke: aceso ? FAIXAS[f].cor : "rgb(148 190 255 / 0.10)",
                   transition: "stroke 400ms cubic-bezier(0.16,1,0.3,1)",
                 }}
               />
@@ -76,7 +76,7 @@ function CardRiscoBase({ indice, faixa, nivelPct, chuvaPct }: Props) {
                 dominantBaseline="central"
                 fontFamily="var(--font-geist-mono)"
                 fontSize="12"
-                fill={aceso ? "#F4F4F5" : "#52525B"}
+                fill={aceso ? "#E8F1FF" : "#4A5F7E"}
               >
                 {i + 1}
               </text>
