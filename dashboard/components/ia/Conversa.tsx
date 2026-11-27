@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { isToolUIPart, type UIMessage } from "ai";
+import { getToolName, isToolUIPart, type UIMessage } from "ai";
 import { Streamdown } from "streamdown";
 import { ResultadoFerramenta } from "./Ferramentas";
 
@@ -21,7 +21,16 @@ export function Mensagem({ m, animando, aoPerguntar }: { m: UIMessage; animando:
   // os botões de continuação (bloco "acoes") ficam sempre no fim da resposta
   const ehAcoes = (p: UIMessage["parts"][number]) =>
     isToolUIPart(p) && (p as { input?: { bloco?: { tipo?: string } } }).input?.bloco?.tipo === "acoes";
-  const partes = [...m.parts.filter((p) => !ehAcoes(p)), ...m.parts.filter(ehAcoes)];
+  // um bloco de interface só aparece pronto: enquanto o modelo ainda escreve
+  // o JSON dele, nada de "montando…" nem espaço vazio na conversa
+  const pronta = (p: UIMessage["parts"][number]) => {
+    if (p.type === "text") return p.text.trim() !== "";
+    if (!isToolUIPart(p)) return false;
+    return getToolName(p) !== "mostrar_bloco" || p.state === "output-available";
+  };
+  const visiveis = m.parts.filter(pronta);
+  const partes = [...visiveis.filter((p) => !ehAcoes(p)), ...visiveis.filter(ehAcoes)];
+  if (partes.length === 0 && !animando) return null;
   return (
     <div className="mr-auto w-fit min-w-[min(100%,280px)] max-w-[92%] rounded-[22px] rounded-bl-md bg-white/90 px-5 py-4 text-[15px] leading-[1.7] text-texto-2 shadow-[0_8px_24px_-18px_rgb(16_42_84/0.45)]">
       {partes.map((p, i) => {
@@ -34,6 +43,7 @@ export function Mensagem({ m, animando, aoPerguntar }: { m: UIMessage; animando:
         if (isToolUIPart(p)) return <ResultadoFerramenta key={i} parte={p} aoPerguntar={aoPerguntar} />;
         return null;
       })}
+      {partes.length === 0 && <p className="texto-brilho text-[14px] leading-6">Pensando…</p>}
     </div>
   );
 }
