@@ -59,6 +59,11 @@ export default function IA() {
   };
 
   const vazia = messages.length === 0;
+  const limpar = () => {
+    if (ocupado) stop();
+    setMessages([]);
+    setTexto("");
+  };
   const modelo = falso ? "respostas simuladas" : status ? `${status.modelo} · ${status.provedor === "deepseek" ? "DeepSeek" : "OpenRouter"}` : "";
 
   return (
@@ -68,6 +73,19 @@ export default function IA() {
         <Topo nivelPct={leitura?.nivelPct ?? 45} ultimaAtualizacao={ultimaAtualizacao} fonte={origem} aba="ia" />
 
         <section className="card relative flex min-h-0 flex-1 flex-col overflow-hidden" aria-label="Conversa com o assistente">
+          {!vazia && (
+            <button
+              type="button"
+              onClick={limpar}
+              title="Apaga as mensagens e começa do zero"
+              className="absolute right-4 top-4 z-10 flex h-9 items-center gap-1.5 rounded-full border border-borda bg-white/80 pl-3 pr-3.5 text-[13px] text-texto-2 backdrop-blur transition-colors hover:bg-white hover:text-texto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agua"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
+              </svg>
+              Limpar chat
+            </button>
+          )}
           <div ref={rolagem} onScroll={aoRolar} className="min-h-0 flex-1 overflow-y-auto" aria-live="polite">
             <div className="mx-auto w-full max-w-[760px] px-6 pb-8 pt-8">
               {status && !podeConversar ? (
@@ -103,14 +121,6 @@ export default function IA() {
               {modelo && <span className="font-mono">{modelo}</span>}
               <span aria-hidden>·</span>
               <span>pode errar; os números vêm das ferramentas</span>
-              {!vazia && (
-                <>
-                  <span aria-hidden>·</span>
-                  <button type="button" onClick={() => setMessages([])} className="underline-offset-2 hover:text-texto-2 hover:underline">
-                    nova conversa
-                  </button>
-                </>
-              )}
               {status?.configurado && (
                 <>
                   <span aria-hidden>·</span>
