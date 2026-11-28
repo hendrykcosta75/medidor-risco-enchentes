@@ -4,29 +4,24 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "bridge": "node bridge/index.mjs",
-    "bridge:mock": "node bridge/index.mjs --mock",
-    "bridge:setup": "node bridge/setup.mjs",
-    "dev:all": "concurrently -k -n bridge,painel -c cyan,magenta \"npm:bridge\" \"npm:dev\"",
-    "dev:mock": "concurrently -k -n bridge,painel -c cyan,magenta \"npm:bridge:mock\" \"npm:dev\"",
+    "backend": "node scripts/backend.mjs",
+    "backend:mock": "node scripts/backend.mjs --mock",
+    "backend:setup": "node scripts/backend-setup.mjs",
+    "dev:all": "concurrently -k -n backend,painel -c cyan,magenta \"npm:backend\" \"npm:dev\"",
+    "dev:mock": "concurrently -k -n backend,painel -c cyan,magenta \"npm:backend:mock\" \"npm:dev\"",
     "build": "next build",
     "start": "next start",
-    "start:all": "concurrently -k -n bridge,painel -c cyan,magenta \"npm:bridge\" \"npm:start\"",
-    "lint": "eslint"
+    "start:all": "concurrently -k -n backend,painel -c cyan,magenta \"npm:backend\" \"npm:start\"",
+    "lint": "eslint",
+    "test:backend": "node scripts/backend-test.mjs"
   },
   "dependencies": {
-    "@ai-sdk/deepseek": "^3.0.91",
     "@ai-sdk/react": "^4.0.188",
-    "@openrouter/ai-sdk-provider": "^3.1.0",
     "ai": "^7.0.183",
     "next": "15.5.29",
-    "nodemailer": "^10.6.1",
     "react": "^19.1.10",
     "react-dom": "^19.1.10",
-    "server-only": "^0.0.1",
-    "streamdown": "^2.8.1",
-    "ws": "^8.23.0",
-    "zod": "^4.6.7"
+    "streamdown": "^2.8.1"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",

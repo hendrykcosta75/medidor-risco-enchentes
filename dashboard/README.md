@@ -2,22 +2,24 @@
 
 Painel em Next.js (App Router, TypeScript, Tailwind) para mostrar o medidor num projetor 1920×1080: o rio à esquerda, o risco no centro e a chuva à direita, em cartões brancos sobre um céu que muda com a faixa (limpo nas faixas 1–2, nublado nas 3–4, tempestade nas 5–6). Fundo claro aparece melhor em projetor numa sala iluminada.
 
-Os dados chegam do Arduino pelo `bridge/`, um programa Node que repassa cada linha da porta serial do Uno (9600 baud) ao navegador por WebSocket (`ws://127.0.0.1:8787`). No caminho contrário, ele leva os comandos da aba Saúde até o Uno. A porta em si é lida por um ajudante em Python (`bridge/serial_helper.py`, com pyserial), que o bridge roda sozinho: o `serialport` do Node entregava as linhas atrasadas e amontoadas no macOS, com buracos de 8 a 30 s.
+O Next.js só faz a interface. O backend é Python, em `backend/` (FastAPI + uvicorn em `127.0.0.1:8787`): ele lê a porta serial do Uno com pyserial (9600 baud), repassa cada linha ao navegador por WebSocket (`ws://127.0.0.1:8787`) e leva de volta os comandos da aba Saúde. Também ficam nele os cenários da aba Simulação, os alertas por email e o agente da aba IA. O Next repassa `/api/*` para o backend (`next.config.ts`), então o navegador só fala com a própria origem.
 
 ```
-Uno ──USB serial──▶ serial_helper.py (pyserial) ──stdout──▶ bridge/ (Node) ──WebSocket──▶ painel (Next.js)
+Uno ──USB serial──▶ backend/ (Python: pyserial, FastAPI) ──WebSocket e /api──▶ painel (Next.js)
 ```
+
+O backend era um bridge em Node com o `serialport`, que no macOS entregava as linhas atrasadas e amontoadas, com buracos de 8 a 30 s. Com o pyserial, 10 min de leitura deram zero intervalos acima de 3 s.
 
 ## Como rodar
 
 ```bash
 cd dashboard
 npm install
-npm run bridge:setup   # uma vez: cria .venv e instala o pyserial (precisa do Python 3)
+npm run backend:setup  # uma vez: cria .venv e instala o backend/requirements.txt (precisa do Python 3.10+)
 npm run dev:all
 ```
 
-Abra http://localhost:3000. O `dev:all` sobe o bridge e o painel juntos; `Ctrl+C` para os dois. O bridge acha a porta do Uno sozinho e, se o cabo soltar, volta a procurar a cada 2 s. A tela de abertura fica até a primeira linha `DADOS` e diz o que está faltando (bridge desligado, Uno não encontrado, outro sketch gravado). O bridge usa o Python da `.venv`; sem ela, tenta o `python3` (`py -3` no Windows), e `PYTHON=...` força outro. Se faltar o Python ou o pyserial, o terminal do bridge diz o que rodar.
+Abra http://localhost:3000. O `dev:all` sobe o backend e o painel juntos; `Ctrl+C` para os dois. O backend acha a porta do Uno sozinho e, se o cabo soltar, volta a procurar a cada 2 s. A tela de abertura fica até a primeira linha `DADOS` e diz o que está faltando (backend desligado, Uno não encontrado, outro sketch gravado). O `backend:setup` usa o [uv](https://docs.astral.sh/uv/) se ele estiver instalado e o `venv` + `pip` do Python se não. O backend roda com o Python da `.venv`; sem ela, tenta o `python3` (`py -3` no Windows), e `PYTHON=...` força outro. O backend sozinho: `npm run backend` (ou `npm run backend:mock`); os testes: `npm run test:backend`.
 
 Antes, gravem no Uno o sketch certo:
 
@@ -28,22 +30,22 @@ Feche o Monitor Serial da Arduino IDE antes: só um programa por vez abre a port
 
 ### Sem o Arduino
 
-O modo simulado não abre a porta serial, então não precisa do Python.
+O modo simulado não abre a porta serial, mas também roda no backend Python (rode o `backend:setup` uma vez).
 
 | Comando | O que faz |
 |---|---|
-| `npm run dev:mock` | bridge simulando o `medidor_enchentes` + painel (funciona no Windows também) |
+| `npm run dev:mock` | backend simulando o `medidor_enchentes` + painel (funciona no Windows também) |
 | `MOCK=1 npm run dev:all` | o mesmo, no macOS e no Linux |
-| `MOCK=teste npm run dev:all` | bridge simulando o `teste_hardware`, para a aba Saúde |
-| http://localhost:3000/?simulada | nem precisa do bridge: a simulação roda no navegador e tem o controle de demo abaixo |
+| `MOCK=teste npm run dev:all` | backend simulando o `teste_hardware`, para a aba Saúde |
+| http://localhost:3000/?simulada | nem precisa do backend: a simulação roda no navegador e tem o controle de demo abaixo |
 
 ### Escolher a porta à mão
 
-Se o bridge não achar a placa sozinho (clone com chip diferente, duas placas ligadas), passe a porta:
+Se o backend não achar a placa sozinho (clone com chip diferente, duas placas ligadas), passe a porta:
 
 ```bash
 PORTA=/dev/ttyACM0 npm run dev:all          # Linux
-PORTA=/dev/cu.usbmodem1401 npm run dev:all  # macOS
+PORTA=/dev/cu.usbmodem101 npm run dev:all   # macOS
 ```
 
 No Windows (PowerShell):
@@ -58,11 +60,11 @@ $env:PORTA="COM3"; npm run dev:all
 - **Linux:** `ls /dev/ttyACM* /dev/ttyUSB*` (o Uno original é `ttyACM0`; clones com CH340 viram `ttyUSB0`). Se der "permission denied", entre no grupo da porta: `sudo usermod -aG dialout $USER` e saia e entre de novo na sessão.
 - **macOS:** `ls /dev/cu.usbmodem* /dev/cu.usbserial*`.
 
-Outras variáveis do bridge: `BAUD` (padrão 9600), `WS_PORTA` (padrão 8787). Se mudar a `WS_PORTA`, rode o painel com `NEXT_PUBLIC_BRIDGE_URL=ws://127.0.0.1:NOVA_PORTA`, ou só abra a página com `?bridge=NOVA_PORTA` (por exemplo, para testar um segundo bridge sem derrubar o primeiro).
+Outras variáveis do backend: `BAUD` (padrão 9600), `WS_PORTA` (padrão 8787). Se mudar a `WS_PORTA`, rode o `dev:all` com ela no ambiente (o Next usa a mesma porta para o `/api`), ou abra a página com `?bridge=NOVA_PORTA` para o WebSocket (por exemplo, para testar um segundo backend sem derrubar o primeiro).
 
 ### Para a apresentação
 
-`npm run build` e depois `npm run start:all` sobem a versão otimizada do painel com o bridge. Abra em tela cheia (F11) no projetor.
+`npm run build` e depois `npm run start:all` sobem a versão otimizada do painel com o backend. Abra em tela cheia (F11) no projetor.
 
 ## Controle de demo
 
@@ -83,7 +85,7 @@ Só com `?simulada` na URL. O botão `demo`, no canto de baixo à direita, abre 
 
 Em http://localhost:3000/saude ficam os testes da montagem: acender cada LED, a sequência D7 → D2, acender e apagar todos, o diagnóstico elétrico dos LEDs, o bipe do buzzer, a distância do HC-SR04 com o gráfico dos últimos 60 s, o diagnóstico da fiação do TRIG e do ECHO, a leitura bruta do sensor de chuva com os pontos de calibração e um monitor serial para mandar comandos à mão.
 
-Cada controle manda pelo bridge o mesmo comando de um caractere do Monitor Serial (`1`–`6`, `l`, `a`, `d`, `b`, `r`, `u`, `h`), então o Uno precisa estar com o sketch `teste_hardware` gravado. O interruptor de cada LED liga com `1`–`6` (o sketch acende só aquele LED) e desliga com `aa` (acende e apaga todos), porque o sketch não tem um comando para apagar um LED só. Com `/saude?simulada` quem responde é um simulador no navegador (`lib/hardware/simulado.ts`).
+Cada controle manda pelo backend o mesmo comando de um caractere do Monitor Serial (`1`–`6`, `l`, `a`, `d`, `b`, `r`, `u`, `h`), então o Uno precisa estar com o sketch `teste_hardware` gravado. O interruptor de cada LED liga com `1`–`6` (o sketch acende só aquele LED) e desliga com `aa` (acende e apaga todos), porque o sketch não tem um comando para apagar um LED só. Com `/saude?simulada` quem responde é um simulador no navegador (`lib/hardware/simulado.ts`).
 
 ## Aba Esquema
 
@@ -105,7 +107,7 @@ Em http://localhost:3000/simulacao ficam sete cenários prontos para testar o pa
 | Fronteira entre faixas | histerese de 3 no limiar 40 |
 | Sensor sem eco e leitura perdida | nível congelado sem eco; 8 s sem linhas mostram "sem dados" |
 
-Cada cartão mostra a prévia do índice e das faixas. **Tocar** pede ao bridge simulado (`npm run dev:mock`) que mande as linhas `DADOS` do cenário, uma por segundo, no lugar do rio automático; todo painel aberto recebe. No fim, o último estado fica parado até **Voltar ao rio automático**. As linhas saem de `bridge/firmware.mjs`, que repete o `loop()` do sketch (filtro do ultrassônico, arredondamentos, corte da chuva abaixo de 10%, índice = nível% + chuva% × 0,30 limitado a 100, limiares 0/20/40/60/75/90 e histerese de 3). Com o Arduino de verdade ligado, os cenários ficam desligados, para não misturar dados inventados com os reais.
+Cada cartão mostra a prévia do índice e das faixas. **Tocar** pede ao backend simulado (`npm run dev:mock`) que mande as linhas `DADOS` do cenário, uma por segundo, no lugar do rio automático; todo painel aberto recebe. No fim, o último estado fica parado até **Voltar ao rio automático**. As linhas e a prévia saem de `backend/firmware.py` (pela rota `/api/cenarios`), que repete o `loop()` do sketch (filtro do ultrassônico, arredondamentos, corte da chuva abaixo de 10%, índice = nível% + chuva% × 0,30 limitado a 100, limiares 0/20/40/60/75/90 e histerese de 3). Com o Arduino de verdade ligado, os cenários ficam desligados, para não misturar dados inventados com os reais.
 
 ## Aba IA
 
@@ -115,44 +117,45 @@ Em http://localhost:3000/ia fica um assistente que responde sobre o medidor em p
 |---|---|
 | `ler_leitura_atual` | nível, chuva, índice, faixa e há quanto tempo chegou |
 | `historico_recente` | as leituras dos últimos segundos, com mínimo, máximo, faixas e tendência |
-| `verificar_saude` | bridge respondendo, Arduino conectado ou simulado, linhas DADOS chegando, outro sketch gravado |
-| `listar_cenarios` e `tocar_cenario` | os cenários da aba Simulação; tocar só funciona com o bridge simulado |
+| `verificar_saude` | backend respondendo, Arduino conectado ou simulado, linhas DADOS chegando, outro sketch gravado |
+| `listar_cenarios` e `tocar_cenario` | os cenários da aba Simulação; tocar só funciona com o backend simulado |
 | `explicar_projeto` | trechos do README e do bloco CONFIGURACAO do sketch (fórmula, faixas, pinagem, configuração, serial, calibração) |
 | `mostrar_bloco` | põe um bloco de interface na conversa (veja abaixo) |
 
 Ele não abre a porta serial, não grava o Arduino, não mexe em arquivos e não roda comandos.
 
-**Chave:** o modelo roda pelo OpenRouter ou pela DeepSeek, com a chave de vocês. Copiem `.env.example` para `.env.local` (que não vai para o git), escolham `PROVEDOR_IA=openrouter` ou `deepseek`, preencham `OPENROUTER_API_KEY` ou `DEEPSEEK_API_KEY` e, se quiserem outro modelo, `MODELO_IA`. Reiniciem o `npm run dev:all`. A chave só é lida pela rota `/api/ia`, no servidor, e nunca vai para o navegador. Sem chave, a aba explica como configurar e oferece um modo de teste com respostas simuladas, que chama as ferramentas de verdade.
+**Chave:** o modelo roda pelo OpenRouter ou pela DeepSeek, com a chave de vocês. Copiem `.env.example` para `.env.local` (que não vai para o git), escolham `PROVEDOR_IA=openrouter` ou `deepseek`, preencham `OPENROUTER_API_KEY` ou `DEEPSEEK_API_KEY` e, se quiserem outro modelo, `MODELO_IA`. Reiniciem o `npm run dev:all`. A chave só é lida pelo backend (`backend/ia/modelo.py`) e nunca vai para o navegador. Sem chave, a aba explica como configurar e oferece um modo de teste com respostas simuladas, que chama as ferramentas de verdade.
 
-As respostas são markdown (renderizado pelo [Streamdown](https://streamdown.ai), que lida com o texto ainda chegando) e cartões: a leitura, o histórico, a saúde e os cenários viram cartões sozinhos, e o agente pode pôr blocos de interface com a ferramenta `mostrar_bloco` (métricas, régua das faixas, gráfico com dados reais, passos, aviso, tabela e botões de continuação). O agente só escolhe o tipo e os dados, validados com zod em `lib/ia/blocos.ts`; quem desenha é a aba (`components/ia/`).
+As respostas são markdown (renderizado pelo [Streamdown](https://streamdown.ai), que lida com o texto ainda chegando) e cartões: a leitura, o histórico, a saúde e os cenários viram cartões sozinhos, e o agente pode pôr blocos de interface com a ferramenta `mostrar_bloco` (métricas, régua das faixas, gráfico com dados reais, passos, aviso, tabela e botões de continuação). O agente só escolhe o tipo e os dados, validados com pydantic em `backend/ia/blocos.py`; quem desenha é a aba (`components/ia/`).
 
-Feita com o [Vercel AI SDK](https://ai-sdk.dev) (`ai`, `@ai-sdk/react`, `@ai-sdk/deepseek`, `@openrouter/ai-sdk-provider`).
+O agente roda no backend (`backend/ia/`), com o SDK `openai` apontando para a API da DeepSeek ou do OpenRouter, e responde no protocolo de stream do [Vercel AI SDK](https://ai-sdk.dev), então a aba usa o `useChat` do `@ai-sdk/react` sem mudar nada.
 
 ## Alertas por email
 
-O ícone de email no topo, no lugar do selo "bridge simulado", mostra quantos endereços recebem os alertas. Clicando, abre a lista para adicionar e remover endereços, o interruptor **Disparar com dados simulados** e o botão **Enviar email de teste**. A lista fica em `data/emails.json`, que o bridge cria vazio se não existir e que não vai para o git (são emails pessoais). Endereços com formato inválido ou repetidos são recusados.
+O ícone de email no topo, no lugar do selo "bridge simulado", mostra quantos endereços recebem os alertas. Clicando, abre a lista para adicionar e remover endereços, o interruptor **Disparar com dados simulados** e o botão **Enviar email de teste**. A lista fica em `data/emails.json`, que o backend cria vazio se não existir e que não vai para o git (são emails pessoais). Endereços com formato inválido ou repetidos são recusados.
 
-Quem envia é o bridge (`bridge/alertas.mjs`), que vê toda linha `DADOS` mesmo com o painel fechado:
+Quem envia é o backend (`backend/alertas.py`, com `smtplib`), que vê toda linha `DADOS` mesmo com o painel fechado:
 
 - um email ao subir para a faixa 5 (perigo) e outro ao entrar na 6 (transbordo);
 - a mesma faixa só repete depois de 10 minutos;
 - um email de "voltou ao normal" quando o rio cai para a faixa 2 ou menos depois de um alerta;
-- com o bridge simulado (`MOCK=1`), nada sai sozinho, a não ser que o interruptor esteja ligado (para a demonstração).
+- com o backend simulado (`npm run dev:mock`), nada sai sozinho, a não ser que o interruptor esteja ligado (para a demonstração).
 
-O email é em português, com HTML no estilo do painel (o céu, a logo do título e o índice grande na cor da faixa) e versão em texto. Ele vai pelo SMTP `100.86.104.12:25` (pela Tailscale), com o remetente `alerta@medidor.entelechy.com.br`. Os nomes das variáveis estão no `.env.example`, e `EMAIL_TRANSPORTE=json` não envia nada, só registra no terminal. Se o SMTP falhar, o erro aparece no painel de email e o bridge continua.
+O email é em português, com HTML no estilo do painel (o céu, a logo do título e o índice grande na cor da faixa) e versão em texto. Ele vai pelo SMTP `100.86.104.12:25` (pela Tailscale), com o remetente `alerta@medidor.entelechy.com.br`. Os nomes das variáveis estão no `.env.example`, e `EMAIL_TRANSPORTE=json` não envia nada, só registra no terminal. Se o SMTP falhar, o erro aparece no painel de email e o backend continua.
 
 ## Organização
 
 - `lib/protocolo.ts`: parser e formato da linha `DADOS;...`.
 - `lib/faixas.ts`: faixas, cores, nomes da chuva e a mesma histerese do sketch.
-- `bridge/`: `index.mjs` (serial ↔ WebSocket), `serial_helper.py` (lê e escreve na porta com pyserial, procura o Uno e reconecta), `setup.mjs` e `requirements.txt` (o `bridge:setup`), `mock.mjs` (Arduino de mentira para `MOCK=1` e `MOCK=teste`), `firmware.mjs` (o `loop()` do sketch em JavaScript), `cenarios.mjs` (os cenários da aba Simulação) e `alertas.mjs` (os alertas por email).
-- `lib/bridge/cliente.ts`: conexão do navegador com o bridge, com reconexão.
+- `backend/`: o backend Python. `app.py` (FastAPI: WebSocket e rotas `/api`), `hub.py` (estado e mensagens), `serial_io.py` (pyserial: procura o Uno e reconecta), `mock.py` (Arduino de mentira para `--mock` e `MOCK=teste`), `firmware.py` (o `loop()` do sketch em Python), `cenarios.py` (os cenários da aba Simulação), `alertas.py` (os alertas por email), `ia/` (o agente da aba IA) e `tests/` (pytest da conta do firmware).
+- `scripts/`: `backend.mjs`, `backend-setup.mjs` e `backend-test.mjs`, que acham o Python da `.venv` para os scripts do npm.
+- `lib/bridge/cliente.ts`: conexão do navegador com o WebSocket do backend, com reconexão.
 - `lib/fontes/`: a interface `FonteSensor`, a `FonteWebSocket` (bridge) e a `FonteSimulada`.
 - `hooks/useSensorStream.ts`: devolve `{ leitura, status, ultimaAtualizacao }`, com status `conectando`, `ao vivo`, `sem dados` ou `desconectado`.
 - `lib/hardware/`: comandos e parser das linhas do `teste_hardware`, a interface `FonteHardware`, a `HardwareWebSocket` (bridge) e o simulador.
 - `hooks/useHardware.ts`: transforma as linhas do sketch no estado da aba Saúde e expõe `enviar(comando)`.
 - `lib/circuito.ts` e `esquema/`: ligações do circuito e a fonte da figura 3D.
-- `lib/ia/` e `app/api/ia/`: o agente da aba IA (ferramentas, provedores, modelo de teste) e a rota que conversa com o modelo.
+- `lib/ia/blocos.ts`: os tipos dos blocos que a aba IA desenha.
 - `hooks/useCenarios.ts`: aba Simulação; toca os cenários e acompanha as linhas `DADOS`.
 - `components/`: céu de fundo, título com água, cards do rio, do risco e da chuva, alertas, tela de abertura, controle de demo e os cards da aba Saúde.
 - `public/icones/`: ícones 3D do Fluent Emoji (Microsoft, MIT); veja `public/icones/LICENCAS.md`.

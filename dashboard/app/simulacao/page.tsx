@@ -1,33 +1,39 @@
 "use client";
 
-import { useMemo } from "react";
-import { CENARIOS, rodarCenario } from "@/bridge/cenarios.mjs";
+import { useEffect, useState } from "react";
 import { Ceu } from "@/components/Ceu";
-import { CardAgora, CartaoCenario, type InfoCenario, type PassoPrevia } from "@/components/Simulacao";
+import { CardAgora, CartaoCenario, type InfoCenario } from "@/components/Simulacao";
 import { Topo } from "@/components/Topo";
 import { useCenarios } from "@/hooks/useCenarios";
 
 /**
  * Aba Simulação: cenários prontos para testar o painel sem o Arduino. Cada
- * cartão pede ao bridge simulado (MOCK=1) que toque o cenário; o bridge manda
- * as linhas DADOS que o firmware mandaria (bridge/firmware.mjs), um segundo
+ * cartão pede ao backend simulado (npm run dev:mock) que toque o cenário; ele manda
+ * as linhas DADOS que o firmware mandaria (backend/firmware.py), um segundo
  * por linha, e todo painel aberto recebe.
  */
 export default function Simulacao() {
   const { conexao, origem, cenario, leitura, ultimaAtualizacao, tocar, voltarAoAutomatico } = useCenarios();
 
-  // a prévia de cada cartão roda o mesmo firmware.mjs que o bridge usa
-  const cenarios: InfoCenario[] = useMemo(
-    () =>
-      CENARIOS.map((c) => ({
-        id: c.id,
-        titulo: c.titulo,
-        resumo: c.resumo,
-        testa: c.testa,
-        previa: rodarCenario(c) as PassoPrevia[],
-      })),
-    [],
-  );
+  // os cenários e a prévia de cada cartão vêm do backend (backend/cenarios.py),
+  // o mesmo firmware que toca as linhas; tenta de novo enquanto ele não sobe
+  const [cenarios, setCenarios] = useState<InfoCenario[] | null>(null);
+  useEffect(() => {
+    let vivo = true;
+    let timer: ReturnType<typeof setTimeout>;
+    const buscar = () =>
+      fetch("/api/cenarios")
+        .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+        .then((lista: InfoCenario[]) => vivo && setCenarios(lista))
+        .catch(() => {
+          if (vivo) timer = setTimeout(buscar, 3000);
+        });
+    buscar();
+    return () => {
+      vivo = false;
+      clearTimeout(timer);
+    };
+  }, []);
 
   const podeTocar = conexao === "conectado" && cenario.estado !== "indisponivel";
   const motivo =
@@ -41,7 +47,7 @@ export default function Simulacao() {
             : origem.includes("MOCK=1")
               ? "Este bridge simulado não conhece os cenários: reiniciem o npm run dev:mock para carregar a versão nova."
               : "Esperando o bridge."));
-  const tituloAtual = cenarios.find((c) => c.id === cenario.id)?.titulo ?? null;
+  const tituloAtual = cenarios?.find((c) => c.id === cenario.id)?.titulo ?? null;
 
   return (
     <>
@@ -58,7 +64,9 @@ export default function Simulacao() {
         {!podeTocar && <p className="-mt-2 text-[13px] font-medium text-white 2xl:-mt-4 2xl:text-[15px]">{motivo}</p>}
 
         <div className="grid min-h-0 flex-1 grid-cols-4 grid-rows-2 gap-4">
-          {cenarios.map((c, i) => (
+          {!cenarios &&
+            Array.from({ length: 7 }, (_, i) => <div key={i} className="card opacity-60" aria-hidden />)}
+          {cenarios?.map((c, i) => (
             <CartaoCenario
               key={c.id}
               numero={i + 1}
