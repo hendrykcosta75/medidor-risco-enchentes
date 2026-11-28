@@ -2,10 +2,10 @@
 
 Painel em Next.js (App Router, TypeScript, Tailwind) para mostrar o medidor num projetor 1920×1080: o rio à esquerda, o risco no centro e a chuva à direita, em cartões brancos sobre um céu que muda com a faixa (limpo nas faixas 1–2, nublado nas 3–4, tempestade nas 5–6). Fundo claro aparece melhor em projetor numa sala iluminada.
 
-Os dados chegam do Arduino pelo `bridge/`, um programa Node que lê a porta serial do Uno (9600 baud) e repassa cada linha ao navegador por WebSocket (`ws://127.0.0.1:8787`). No caminho contrário, ele leva os comandos da aba Saúde até o Uno.
+Os dados chegam do Arduino pelo `bridge/`, um programa Node que repassa cada linha da porta serial do Uno (9600 baud) ao navegador por WebSocket (`ws://127.0.0.1:8787`). No caminho contrário, ele leva os comandos da aba Saúde até o Uno. A porta em si é lida por um ajudante em Python (`bridge/serial_helper.py`, com pyserial), que o bridge roda sozinho: o `serialport` do Node entregava as linhas atrasadas e amontoadas no macOS, com buracos de 8 a 30 s.
 
 ```
-Uno ──USB serial──▶ bridge/ (Node) ──WebSocket──▶ painel (Next.js)
+Uno ──USB serial──▶ serial_helper.py (pyserial) ──stdout──▶ bridge/ (Node) ──WebSocket──▶ painel (Next.js)
 ```
 
 ## Como rodar
@@ -13,10 +13,11 @@ Uno ──USB serial──▶ bridge/ (Node) ──WebSocket──▶ painel (Ne
 ```bash
 cd dashboard
 npm install
+npm run bridge:setup   # uma vez: cria .venv e instala o pyserial (precisa do Python 3)
 npm run dev:all
 ```
 
-Abra http://localhost:3000. O `dev:all` sobe o bridge e o painel juntos; `Ctrl+C` para os dois. O bridge acha a porta do Uno sozinho e, se o cabo soltar, volta a procurar a cada 2 s. A tela de abertura fica até a primeira linha `DADOS` e diz o que está faltando (bridge desligado, Uno não encontrado, outro sketch gravado).
+Abra http://localhost:3000. O `dev:all` sobe o bridge e o painel juntos; `Ctrl+C` para os dois. O bridge acha a porta do Uno sozinho e, se o cabo soltar, volta a procurar a cada 2 s. A tela de abertura fica até a primeira linha `DADOS` e diz o que está faltando (bridge desligado, Uno não encontrado, outro sketch gravado). O bridge usa o Python da `.venv`; sem ela, tenta o `python3` (`py -3` no Windows), e `PYTHON=...` força outro. Se faltar o Python ou o pyserial, o terminal do bridge diz o que rodar.
 
 Antes, gravem no Uno o sketch certo:
 
@@ -26,6 +27,8 @@ Antes, gravem no Uno o sketch certo:
 Feche o Monitor Serial da Arduino IDE antes: só um programa por vez abre a porta.
 
 ### Sem o Arduino
+
+O modo simulado não abre a porta serial, então não precisa do Python.
 
 | Comando | O que faz |
 |---|---|
@@ -142,7 +145,7 @@ O email é em português, com HTML no estilo do painel (o céu, a logo do títul
 
 - `lib/protocolo.ts`: parser e formato da linha `DADOS;...`.
 - `lib/faixas.ts`: faixas, cores, nomes da chuva e a mesma histerese do sketch.
-- `bridge/`: `index.mjs` (serial ↔ WebSocket, procura a porta e reconecta), `mock.mjs` (Arduino de mentira para `MOCK=1` e `MOCK=teste`), `firmware.mjs` (o `loop()` do sketch em JavaScript), `cenarios.mjs` (os cenários da aba Simulação) e `alertas.mjs` (os alertas por email).
+- `bridge/`: `index.mjs` (serial ↔ WebSocket), `serial_helper.py` (lê e escreve na porta com pyserial, procura o Uno e reconecta), `setup.mjs` e `requirements.txt` (o `bridge:setup`), `mock.mjs` (Arduino de mentira para `MOCK=1` e `MOCK=teste`), `firmware.mjs` (o `loop()` do sketch em JavaScript), `cenarios.mjs` (os cenários da aba Simulação) e `alertas.mjs` (os alertas por email).
 - `lib/bridge/cliente.ts`: conexão do navegador com o bridge, com reconexão.
 - `lib/fontes/`: a interface `FonteSensor`, a `FonteWebSocket` (bridge) e a `FonteSimulada`.
 - `hooks/useSensorStream.ts`: devolve `{ leitura, status, ultimaAtualizacao }`, com status `conectando`, `ao vivo`, `sem dados` ou `desconectado`.

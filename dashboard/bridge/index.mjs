@@ -13,6 +13,10 @@
 //   MOCK=teste node bridge/index.mjs      sem Arduino: simula o teste_hardware
 //   node bridge/index.mjs --mock          igual a MOCK=1 (útil no Windows)
 //
+// A serial é lida por bridge/serial_helper.py (Python 3 + pyserial). Uma vez:
+//   npm run bridge:setup                  cria dashboard/.venv e instala o pyserial
+// O bridge usa o Python da .venv; sem ela, python3 (py -3 no Windows) ou PYTHON=...
+//
 // Mensagens no WebSocket (JSON):
 //   bridge → navegador  { tipo: "linha", texto, hora }
 //                       { tipo: "conexao", estado: "procurando" | "conectado" | "desconectado", porta, mock }
@@ -25,8 +29,10 @@
 // Os cenários (aba Simulação) só tocam com MOCK=1: com o Arduino de verdade, o
 // bridge responde "indisponivel" e não mistura dados inventados com os reais.
 
-import { SerialPort } from "serialport";
-import { ReadlineParser } from "@serialport/parser-readline";
+import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
+import { createInterface } from "node:readline";
+import { fileURLToPath } from "node:url";
 import { WebSocketServer } from "ws";
 import { iniciarMock } from "./mock.mjs";
 import { acharCenario } from "./cenarios.mjs";
@@ -39,9 +45,6 @@ const MOCK = process.argv.includes("--mock") ? "1" : process.env.MOCK || "";
 const TENTAR_DE_NOVO_MS = 2000;
 const HISTORICO = 60; // linhas reenviadas a quem acabou de conectar
 
-// placas comuns: Arduino oficial, clones com CH340, FTDI, CP210x
-const FABRICANTES = ["2341", "2a03", "1a86", "0403", "10c4"];
-const NOME_PROVAVEL = /usbmodem|usbserial|wchusbserial|ttyACM|ttyUSB/i;
 
 const log = (...a) => console.log(`[bridge ${new Date().toLocaleTimeString("pt-BR")}]`, ...a);
 
@@ -142,61 +145,73 @@ wss.on("error", (e) => {
 });
 
 // ---------- serial ----------
+// A porta é lida por bridge/serial_helper.py (pyserial), um processo filho:
+// o serialport do Node entregava as linhas atrasadas e amontoadas no macOS.
+// O helper manda cada linha do Uno pelo stdout, mais linhas "#estado ..." e
+// "#log ..."; os comandos vão pelo stdin, um JSON por linha.
 
-async function acharPorta() {
-  if (PORTA_FIXA) return PORTA_FIXA;
-  const portas = await SerialPort.list();
-  const placa =
-    portas.find((p) => FABRICANTES.includes(String(p.vendorId ?? "").toLowerCase())) ??
-    portas.find((p) => NOME_PROVAVEL.test(p.path));
-  if (!placa) return null;
-  // no macOS o /dev/tty.* espera o sinal de portadora; o /dev/cu.* não
-  return process.platform === "darwin" ? placa.path.replace("/dev/tty.", "/dev/cu.") : placa.path;
+const HELPER = fileURLToPath(new URL("./serial_helper.py", import.meta.url));
+const WIN = process.platform === "win32";
+
+function acharPython() {
+  if (process.env.PYTHON) return { cmd: process.env.PYTHON, args: [] };
+  const venv = fileURLToPath(new URL(WIN ? "../.venv/Scripts/python.exe" : "../.venv/bin/python3", import.meta.url));
+  if (existsSync(venv)) return { cmd: venv, args: [] };
+  return WIN ? { cmd: "py", args: ["-3"] } : { cmd: "python3", args: [] };
 }
 
-let avisouProcura = false;
+function conectar() {
+  const py = acharPython();
+  const args = [...py.args, "-u", HELPER, "--baud", String(BAUD), ...(PORTA_FIXA ? ["--porta", PORTA_FIXA] : [])];
+  const filho = spawn(py.cmd, args, { stdio: ["pipe", "pipe", "inherit"] });
+  let semPyserial = false;
+  let semPython = false;
 
-async function conectar() {
-  let caminho;
-  try {
-    caminho = await acharPorta();
-  } catch (e) {
-    log("não consegui listar as portas:", e.message);
-  }
-  if (!caminho) {
-    if (!avisouProcura) log("nenhum Arduino encontrado; procurando a cada 2 s (PORTA=... força uma porta)");
-    avisouProcura = true;
-    mudarConexao("procurando", null);
-    return setTimeout(conectar, TENTAR_DE_NOVO_MS);
-  }
-  avisouProcura = false;
-
-  const porta = new SerialPort({ path: caminho, baudRate: BAUD, autoOpen: false });
-  porta.open((erro) => {
-    if (erro) {
-      log(`não abriu ${caminho}: ${erro.message}`);
-      if (/busy|access denied|resource busy|permission/i.test(erro.message))
-        log("outro programa está usando a porta (Monitor Serial da IDE, outro bridge?). Feche e eu tento de novo.");
-      mudarConexao("desconectado", caminho);
-      return setTimeout(conectar, TENTAR_DE_NOVO_MS);
-    }
-    log(`conectado em ${caminho} a ${BAUD} baud (o Uno reinicia ao abrir a porta)`);
-    mudarConexao("conectado", caminho);
-    const leitor = porta.pipe(new ReadlineParser({ delimiter: "\n" }));
-    leitor.on("data", aoReceberLinha);
-    enviarParaPlaca = (texto) => {
-      porta.write(texto);
-      return true;
-    };
+  createInterface({ input: filho.stdout }).on("line", (l) => {
+    if (!l.startsWith("#")) return aoReceberLinha(l);
+    const [tipo, ...resto] = l.slice(1).split(" ");
+    const valor = resto.join(" ");
+    if (tipo === "estado") {
+      const [estado, ...caminho] = resto;
+      const porta = caminho.join(" ") || null;
+      if (estado === "conectado") log(`conectado em ${porta} a ${BAUD} baud (o Uno reinicia ao abrir a porta)`);
+      if (estado === "procurando") log("nenhum Arduino encontrado; procurando a cada 2 s (PORTA=... força uma porta)");
+      mudarConexao(estado, porta);
+    } else if (tipo === "log") log(valor);
+    else if (tipo === "erro" && valor === "pyserial") {
+      semPyserial = true;
+      log(`falta o pyserial no Python (${py.cmd}). Rodem: npm run bridge:setup`);
+    } else aoReceberLinha(l); // uma linha do Uno que por acaso começa com "#"
   });
-  porta.on("close", () => {
-    log(`porta ${caminho} fechou (cabo solto?)`);
+
+  enviarParaPlaca = (texto) => {
+    if (conexao.estado !== "conectado" || !filho.stdin.writable) return false;
+    filho.stdin.write(JSON.stringify(texto) + "\n");
+    return true;
+  };
+
+  filho.on("error", (e) => {
+    if (e.code === "ENOENT") {
+      semPython = true;
+      enviarParaPlaca = () => false;
+      mudarConexao("desconectado", null);
+      return log(`não achei o Python (${py.cmd}). Instalem o Python 3 e rodem: npm run bridge:setup`);
+    }
+    log("erro ao rodar o leitor da serial:", e.message);
+  });
+  filho.on("exit", (codigo, sinal) => {
     enviarParaPlaca = () => false;
-    mudarConexao("desconectado", caminho);
+    mudarConexao("desconectado", conexao.porta);
+    if (encerrando) return;
+    if (semPyserial || semPython) return; // sem pyserial ou sem Python: não adianta insistir
+    log(`o leitor da serial saiu (${sinal ?? "código " + codigo}); tentando de novo em 2 s`);
     setTimeout(conectar, TENTAR_DE_NOVO_MS);
   });
-  porta.on("error", (e) => log("erro na serial:", e.message));
+  helper = filho;
 }
+
+let helper = null;
+let encerrando = false;
 
 // ---------- início ----------
 
@@ -211,6 +226,8 @@ if (MOCK) {
 
 for (const sinal of ["SIGINT", "SIGTERM"]) {
   process.on(sinal, () => {
+    encerrando = true;
+    helper?.kill();
     wss.close();
     process.exit(0);
   });

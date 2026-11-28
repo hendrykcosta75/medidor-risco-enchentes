@@ -44,3 +44,7 @@ next-env.d.ts
 
 # alertas por email: lista de destinatários (emails pessoais) e o interruptor
 /data/
+
+# Python do bridge (npm run bridge:setup)
+/.venv/
+__pycache__/
