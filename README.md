@@ -144,7 +144,16 @@ No boot vêm antes as linhas `Medidor de enchentes pronto.` e o cabeçalho. Com 
 
 Um painel web mostra as leituras do Arduino num projetor: o nível do rio, o índice de risco com a faixa e a intensidade da chuva, sobre um céu que muda com a faixa. Ele recebe as linhas `DADOS` pela USB.
 
-> O painel está em desenvolvimento na branch [`dashboard-design`](https://github.com/hendrykcosta75/medidor-risco-enchentes/tree/dashboard-design/dashboard) e entra na `main` depois do teste com o Uno de verdade.
+O painel fica em [`dashboard/`](dashboard/): a interface em Next.js e o backend em Python (FastAPI e pyserial), que lê a porta serial, manda os alertas por email e roda o assistente da aba IA. Para rodar, com Node.js 22+ e Python 3.10+:
+
+```bash
+cd dashboard
+npm install
+npm run backend:setup
+npm run dev:all
+```
+
+O passo a passo completo está no [README do painel](dashboard/README.md).
 
 <p align="center">
   <img src="docs/img/dashboard-faixa-1-normal.png" alt="Painel na faixa 1, normal: rio baixo, sol e anel verde" width="900">

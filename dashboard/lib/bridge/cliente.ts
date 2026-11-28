@@ -1,6 +1,6 @@
 import type { Conexao } from "../fontes/tipos";
 
-/** Endereço do bridge/ (node bridge/index.mjs). */
+/** Endereço do WebSocket do backend Python (dashboard/backend, python -m backend). */
 export const URL_BRIDGE = process.env.NEXT_PUBLIC_BRIDGE_URL ?? "ws://127.0.0.1:8787";
 
 /** ?bridge=8788 na URL usa um segundo bridge local (WS_PORTA=8788), para
@@ -11,7 +11,7 @@ function urlDoBridge() {
   return porta && /^\d{2,5}$/.test(porta) ? `ws://127.0.0.1:${porta}` : URL_BRIDGE;
 }
 
-/** Cenário da aba Simulação tocando no bridge simulado (bridge/cenarios.mjs). */
+/** Cenário da aba Simulação tocando no backend simulado (backend/cenarios.py). */
 export interface EstadoCenario {
   id: string | null;
   titulo?: string;
@@ -22,7 +22,7 @@ export interface EstadoCenario {
   motivo?: string;
 }
 
-/** Alertas por email (bridge/alertas.mjs). */
+/** Alertas por email (backend/alertas.py). */
 export interface EstadoAlertas {
   destinatarios: string[];
   dispararSimulados: boolean;
