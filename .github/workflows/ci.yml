@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  firmware:
+    name: Firmware (compila os sketches)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Instala o core arduino:avr
+        run: |
+          arduino-cli core update-index
+          arduino-cli core install arduino:avr
+      - name: Compila medidor_enchentes e teste_hardware
+        run: |
+          for sketch in medidor_enchentes teste_hardware; do
+            echo "::group::$sketch"
+            arduino-cli compile --fqbn arduino:avr:uno --warnings default "$sketch"
+            echo "::endgroup::"
+          done
+
+  backend:
+    name: Backend (pytest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dashboard
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: dashboard/backend/requirements.txt
+      - run: pip install -r backend/requirements.txt
+      - run: python -m pytest -q backend/tests
+
+  painel:
+    name: Painel (lint, tipos e build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dashboard
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npx tsc --noEmit
+      - run: npm run build
+
+  scripts:
+    name: Scripts shell (shellcheck)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck ferramentas/*.sh
