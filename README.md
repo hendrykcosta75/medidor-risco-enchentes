@@ -160,6 +160,12 @@ npm run backend:setup
 npm run dev:all
 ```
 
+Ou, com Docker, da raiz do repositório (sobe o backend e o painel em containers, com o Arduino simulado):
+
+```bash
+docker compose up --build
+```
+
 O passo a passo completo está no [README do painel](dashboard/README.md).
 
 <p align="center">

@@ -1,0 +1,49 @@
+# Painel + backend no Docker, na mesma rede.
+#
+#   docker compose up --build          # sem Arduino (modo simulado)
+#   docker compose -f docker-compose.yml -f docker-compose.serial.yml up --build
+#                                       # com o Uno na USB (só Linux)
+#
+# Abra http://localhost:3000. Variáveis (num .env na raiz ou no ambiente):
+#   PAINEL_PORTA  porta do painel no host (padrão 3000)
+#   BACKEND_PORTA porta do backend no host, usada pelo WebSocket do navegador (padrão 8787)
+#   MOCK          1 = medidor simulado, teste = teste_hardware simulado (padrão 1)
+# As chaves da IA e o SMTP vêm de dashboard/.env.local, se existir.
+
+name: medidor-enchentes
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: dashboard/backend/Dockerfile
+    env_file:
+      - path: dashboard/.env.local
+        required: false
+    environment:
+      MOCK: ${MOCK-1}
+      PAINEL_URL: ${PAINEL_URL:-http://localhost:${PAINEL_PORTA:-3000}}
+    volumes:
+      - ./dashboard/data:/app/dashboard/data
+    ports:
+      - "127.0.0.1:${BACKEND_PORTA:-8787}:8787"
+    networks: [medidor]
+    restart: unless-stopped
+
+  painel:
+    build:
+      context: .
+      dockerfile: dashboard/Dockerfile
+      args:
+        BACKEND_URL: http://backend:8787
+        NEXT_PUBLIC_BRIDGE_URL: ws://127.0.0.1:${BACKEND_PORTA:-8787}
+    ports:
+      - "127.0.0.1:${PAINEL_PORTA:-3000}:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks: [medidor]
+    restart: unless-stopped
+
+networks:
+  medidor:

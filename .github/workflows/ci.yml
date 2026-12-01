@@ -71,3 +71,41 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: shellcheck ferramentas/*.sh
+
+  docker:
+    name: Docker (build e subida do compose)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Confere o compose
+        run: |
+          docker compose config -q
+          PORTA_HOST=/dev/null docker compose -f docker-compose.yml -f docker-compose.serial.yml config -q
+      - name: Builda as imagens
+        run: docker compose build
+      - name: Sobe o backend e o painel
+        run: docker compose up -d --wait --wait-timeout 90
+      - name: Testa o painel, o repasse do /api e o WebSocket
+        run: |
+          curl -fsS --retry 15 --retry-connrefused --retry-delay 1 -o /dev/null http://127.0.0.1:3000/
+          curl -fsS --retry 15 --retry-connrefused --retry-delay 1 http://127.0.0.1:3000/api/cenarios | python3 -c 'import json,sys; n=len(json.load(sys.stdin)); assert n > 0; print(n, "cenários pelo painel")'
+          python3 - <<'PY'
+          import base64, os, socket
+          s = socket.create_connection(("127.0.0.1", 8787), timeout=10)
+          chave = base64.b64encode(os.urandom(16)).decode()
+          s.sendall(("GET / HTTP/1.1\r\nHost: 127.0.0.1:8787\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                     f"Sec-WebSocket-Key: {chave}\r\nSec-WebSocket-Version: 13\r\n\r\n").encode())
+          buf = b""
+          while b"DADOS;" not in buf:
+              d = s.recv(4096)
+              assert d, "o backend fechou o WebSocket"
+              buf += d
+          assert buf.startswith(b"HTTP/1.1 101"), buf[:60]
+          print("websocket: chegou uma linha DADOS do backend simulado")
+          PY
+      - name: Logs dos containers
+        if: failure()
+        run: docker compose logs
+      - name: Derruba
+        if: always()
+        run: docker compose down

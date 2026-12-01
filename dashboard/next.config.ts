@@ -12,6 +12,8 @@ const BACKEND = process.env.BACKEND_URL ?? `http://127.0.0.1:${process.env.WS_PO
 export default function config(phase: string): NextConfig {
   return {
     distDir: phase === PHASE_DEVELOPMENT_SERVER ? ".next-dev" : ".next",
+    // a imagem Docker roda o servidor enxuto de .next/standalone (só no build dela)
+    output: process.env.NEXT_STANDALONE === "1" ? "standalone" : undefined,
     compress: false, // o stream da aba IA (SSE) passa sem esperar o fim
     async rewrites() {
       return [{ source: "/api/:caminho*", destination: `${BACKEND}/api/:caminho*` }];

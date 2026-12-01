@@ -25,6 +25,8 @@ def env(nome: str, padrao: str = "") -> str:
 
 BAUD = int(env("BAUD", "9600"))
 PORTA_BACKEND = int(env("WS_PORTA", "8787"))
+# 127.0.0.1 no notebook; no Docker o compose usa 0.0.0.0 para o painel alcançar o backend pela rede
+HOST_BACKEND = env("BACKEND_HOST", "127.0.0.1")
 PORTA_FIXA = env("PORTA") or None
 TENTAR_DE_NOVO_S = 2
 HISTORICO = 60  # linhas reenviadas a quem acabou de conectar
