@@ -63,8 +63,8 @@ Com `PESO_CHUVA = 0.30`, uma chuva forte soma até 30 pontos. Assim, o mesmo ní
 
 ## Arquivos
 
-- `medidor_enchentes/medidor_enchentes.ino`: código principal do Arduino. Abra essa pasta na Arduino IDE.
-- `teste_hardware/teste_hardware.ino`: sketch para conferir a montagem antes do código principal. Ao ligar, acende os LEDs um por um (D7 a D2), bipa o buzzer e passa a mostrar a distância do HC-SR04 e o valor bruto do sensor de chuva a cada segundo. Comandos pelo Monitor Serial (9600 baud):
+- `medidor_enchentes/medidor_enchentes.ino`: código principal do Arduino. Abra essa pasta na Arduino IDE. Ele também aceita os comandos de teste da tabela abaixo (a aba Saúde do painel usa esses comandos) e o modo de simulação da aba Simulação (veja "Saída serial").
+- `teste_hardware/teste_hardware.ino`: sketch para conferir a montagem antes do código principal. Ao ligar, acende os LEDs um por um (D7 a D2), bipa o buzzer e passa a mostrar a distância do HC-SR04 e o valor bruto do sensor de chuva a cada segundo. Comandos pelo Monitor Serial (9600 baud), os mesmos do `medidor_enchentes`:
 
   | Comando | O que faz |
   |---|---|
@@ -138,7 +138,12 @@ DADOS;nivel_cm;nivel_pct;volume_l;chuva_pct;indice;faixa
 DADOS;19.2;96;11.50;87;100;6
 ```
 
-No boot vêm antes as linhas `Medidor de enchentes pronto.` e o cabeçalho. Com `MOSTRAR_BRUTO = true`, a linha ganha texto extra depois da faixa. O notebook pode ler essas linhas pela USB para mostrar os dados num painel.
+No boot vêm antes as linhas `Medidor de enchentes pronto.` e o cabeçalho. Com `MOSTRAR_BRUTO = true`, a linha ganha texto extra depois da faixa. Com `MOSTRAR_LEITURA_BRUTA = true` (o padrão), cada `DADOS` vem seguida de uma linha `dist=131.6cm  chuva_adc=998` com os sensores brutos, para a aba Saúde. O notebook lê essas linhas pela USB para mostrar os dados no painel.
+
+O sketch também lê a serial:
+
+- os comandos de uma letra da tabela do `teste_hardware` (`l`, `1`–`6`, `a`, `d`, `u`, `b`, `r`, `h`), com as mesmas respostas. Durante um teste o loop pausa e volta sozinho, e o LED segurado pela aba Saúde volta a mostrar a faixa depois de 60 s;
+- o modo de simulação, que a aba Simulação usa para a maquete seguir um cenário: a linha `S<nivel_pct>,<chuva_pct>` (por exemplo `S75,40`) troca os sensores por esses valores, com o mesmo índice, histerese, LEDs, pisca e buzzer; `S*,<chuva_pct>` simula o HC-SR04 sem eco (o nível fica congelado); `S-` volta aos sensores. Se nenhuma linha `S` chegar por 3 s, a placa volta sozinha aos sensores. As mensagens desse modo começam com `SIM:`.
 
 ## Painel
 

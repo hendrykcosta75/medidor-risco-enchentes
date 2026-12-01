@@ -17,8 +17,9 @@ import { HardwareWebSocket } from "@/lib/hardware/websocket";
 
 /**
  * Aba de saúde do hardware: acende os LEDs, bipa o buzzer e mostra as
- * leituras brutas dos sensores usando o sketch teste_hardware.
- * Fala com o Uno pelo bridge/; com ?simulada usa o HardwareSimulado.
+ * leituras brutas dos sensores com os comandos de teste, que o
+ * medidor_enchentes e o teste_hardware entendem igual. Fala com o Uno pelo
+ * backend; com ?simulada usa o HardwareSimulado.
  */
 export default function Saude() {
   const simulada = useModoSimulado();

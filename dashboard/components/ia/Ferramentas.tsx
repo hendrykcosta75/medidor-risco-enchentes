@@ -155,7 +155,10 @@ function CartaoCenario({ s }: { s: Qualquer }) {
     <div className="my-3 flex items-center gap-3 rounded-[16px] border border-borda bg-texto/[0.025] px-4 py-3">
       <p className="text-[14px] text-texto">
         Tocando <span className="font-medium">{s.cenario.titulo}</span>
-        <span className="text-texto-3"> · {s.cenario.duracao_s} s no bridge simulado</span>
+        <span className="text-texto-3">
+          {" "}
+          · {s.cenario.duracao_s} s {s.maquete ? "na maquete" : "no bridge simulado"}
+        </span>
       </p>
     </div>
   );

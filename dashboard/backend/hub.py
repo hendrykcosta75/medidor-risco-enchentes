@@ -10,8 +10,10 @@ Mensagens no WebSocket (JSON), iguais às do antigo bridge em Node:
   navegador → backend  {tipo: "comando", texto}
                        {tipo: "cenario", acao: "tocar", id} | {tipo: "cenario", acao: "parar"}
                        {tipo: "alertas", acao: "adicionar"|"remover", email} | {acao: "simulados", valor} | {acao: "teste"}
-Os cenários só tocam no modo mock do medidor: com o Arduino de verdade, o
-backend responde "indisponivel" e não mistura dados inventados com os reais.
+Os cenários tocam no mock do medidor (linhas injetadas) e também no Arduino de
+verdade, onde a placa segue o cenário pelas linhas S (cenario_real.py) e as
+leituras ficam marcadas como simuladas para os alertas. Só o MOCK=teste
+responde "indisponivel".
 """
 
 import asyncio
@@ -35,11 +37,12 @@ class Hub:
         self.clientes: set[asyncio.Queue] = set()
         self.historico: deque = deque(maxlen=HISTORICO)
         self.conexao = {"tipo": "conexao", "estado": "procurando", "porta": None, "mock": mock or None}
-        self.cenario = {"tipo": "cenario", "id": None, "estado": "automatico" if mock == "1" else "indisponivel"}
+        self.cenario = {"tipo": "cenario", "id": None, "estado": "indisponivel" if mock == "teste" else "automatico"}
         self.ultima_leitura = None
         self.loop: asyncio.AbstractEventLoop | None = None
         self.placa = None  # MockMedidor, MockTeste ou LeitorSerial
         self.alertas: Alertas | None = None
+        self.tocador = None  # TocadorReal, só com o Arduino de verdade
 
     # ---------- transmissão ----------
 
@@ -52,15 +55,19 @@ class Hub:
     def mudar_conexao(self, estado: str, porta):
         if estado == self.conexao["estado"] and porta == self.conexao["porta"]:
             return
+        if estado != "conectado" and self.tocador:
+            self.tocador.parar(avisar_placa=False)  # a placa volta sozinha aos sensores
         self.conexao = {**self.conexao, "estado": estado, "porta": porta}
         self.transmitir(self.conexao)
 
     def ao_receber_linha(self, texto: str):
         msg = {"tipo": "linha", "texto": texto.rstrip("\r"), "hora": int(time.time() * 1000)}
         leitura = ler_dados(msg["texto"])
+        if leitura and self.tocador and self.tocador.segurar_linhas:
+            return  # passo do cenário em que a linha "se perde" no caminho
         if leitura:
             self.ultima_leitura = leitura
-            self.alertas.ao_ler(leitura)
+            self.alertas.ao_ler(leitura, simulado=bool(self.tocador and self.tocador.simulando))
         self.historico.append(msg)
         self.transmitir(msg)
 
@@ -82,6 +89,7 @@ class Hub:
             self.placa.iniciar()
             self.mudar_conexao("conectado", "mock")
         else:
+            from .cenario_real import TocadorReal
             from .serial_io import LeitorSerial
 
             # a serial roda numa thread: tudo volta para o loop do asyncio
@@ -94,6 +102,7 @@ class Hub:
                 log=log,
             )
             self.placa.iniciar()
+            self.tocador = TocadorReal(self.enviar_para_placa, self.mudar_cenario, log)
 
     def parar(self):
         if self.placa:
@@ -110,22 +119,25 @@ class Hub:
 
     def pedido_cenario(self, msg: dict) -> dict | None:
         """Toca ou para um cenário. Devolve a recusa (para quem pediu) ou None."""
-        from .mock import MockMedidor
-
-        if not isinstance(self.placa, MockMedidor):
-            motivo = (
-                "o backend está simulando o teste_hardware (MOCK=teste)"
-                if self.mock == "teste"
-                else "o backend está ligado no Arduino de verdade"
-            )
+        if self.mock == "teste":
+            motivo = "o backend está simulando o teste_hardware (MOCK=teste)"
             return {"tipo": "cenario", "id": None, "estado": "indisponivel", "motivo": motivo}
         if msg.get("acao") == "parar":
-            self.placa.parar_cenario()
+            if self.tocador:
+                self.tocador.parar()
+            else:
+                self.placa.parar_cenario()
             return None
         c = achar_cenario(str(msg.get("id")))
         if not c:
             log("cenário desconhecido:", json.dumps(msg.get("id")))
             return None
-        log(f'cenário "{c.titulo}" ({c.id})')
-        self.placa.tocar_cenario(c)
+        if self.tocador:
+            if self.conexao["estado"] != "conectado":
+                return {"tipo": "cenario", "id": None, "estado": "automatico", "motivo": "o Arduino não está conectado"}
+            log(f'cenário "{c.titulo}" ({c.id}) na maquete')
+            self.tocador.tocar(c)
+        else:
+            log(f'cenário "{c.titulo}" ({c.id})')
+            self.placa.tocar_cenario(c)
         return None

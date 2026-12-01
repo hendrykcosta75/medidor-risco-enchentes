@@ -110,7 +110,7 @@ export function BotaoEmail() {
                 <span className="flex-1">
                   Disparar com dados simulados
                   <span className="block text-[12px] text-texto-3">
-                    {estado.simulado ? "O bridge está simulado agora: sem isto, nenhum alerta sai." : "O Arduino é real agora: os alertas saem sempre."}
+                    {estado.simulado ? "O bridge está simulado agora: sem isto, nenhum alerta sai." : "O Arduino é real agora: os alertas saem sempre, menos durante um cenário da aba Simulação."}
                   </span>
                 </span>
                 <button
