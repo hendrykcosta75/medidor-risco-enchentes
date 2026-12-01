@@ -1,0 +1,15 @@
+# Liga o Uno da USB ao backend. Só funciona com Docker no Linux: o Docker
+# Desktop do macOS e do Windows não repassa portas USB para os containers
+# (lá, rodem o backend fora do Docker com npm run dev:all).
+#
+#   PORTA_HOST=/dev/ttyACM0 docker compose -f docker-compose.yml -f docker-compose.serial.yml up --build
+
+services:
+  backend:
+    environment:
+      MOCK: ""
+      PORTA: /dev/arduino
+    devices:
+      - "${PORTA_HOST:-/dev/ttyACM0}:/dev/arduino"
+    group_add:
+      - dialout

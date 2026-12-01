@@ -66,6 +66,37 @@ Outras variáveis do backend: `BAUD` (padrão 9600), `WS_PORTA` (padrão 8787). 
 
 `npm run build` e depois `npm run start:all` sobem a versão otimizada do painel com o backend. Abra em tela cheia (F11) no projetor.
 
+### Com Docker
+
+O `docker-compose.yml` na raiz do repositório sobe o backend e o painel em dois containers, na mesma rede (`medidor`). Da raiz:
+
+```bash
+docker compose up --build
+```
+
+Abra http://localhost:3000. Por padrão o backend roda simulado (`MOCK=1`), porque o Docker Desktop do macOS e do Windows não repassa a USB para os containers. Lá, para usar o Uno de verdade, rode o backend fora do Docker (`npm run dev:all`).
+
+No Linux dá para ligar o Uno ao container:
+
+```bash
+PORTA_HOST=/dev/ttyACM0 docker compose -f docker-compose.yml -f docker-compose.serial.yml up --build
+```
+
+| Variável | Padrão | Para que serve |
+|---|---|---|
+| `PAINEL_PORTA` | 3000 | porta do painel no computador |
+| `BACKEND_PORTA` | 8787 | porta do backend no computador; o navegador abre o WebSocket nela |
+| `MOCK` | 1 | `1` simula o medidor, `teste` simula o `teste_hardware` |
+| `PORTA_HOST` | /dev/ttyACM0 | porta do Uno no Linux (só com o `docker-compose.serial.yml`) |
+
+Se a 8787 estiver ocupada: `BACKEND_PORTA=8790 docker compose up --build`. A porta entra no build do painel, então o `--build` é necessário depois de trocá-la.
+
+Como as peças se falam:
+
+- o painel repassa `/api/*` para `http://backend:8787`, pela rede do compose;
+- o WebSocket do Arduino vai direto do navegador para `127.0.0.1:BACKEND_PORTA`, a porta publicada do backend;
+- o backend lê as chaves da IA e o SMTP de `dashboard/.env.local`, se existir, e guarda os emails dos alertas em `dashboard/data/`, montada como volume. Nenhum dos dois entra nas imagens.
+
 ## Controle de demo
 
 Só com `?simulada` na URL. O botão `demo`, no canto de baixo à direita, abre um painel para forçar cada situação. Também dá para usar o teclado:
@@ -153,6 +184,7 @@ O email é em português, com HTML no estilo do painel (o céu, a logo do títul
 - `lib/protocolo.ts`: parser e formato da linha `DADOS;...`.
 - `lib/faixas.ts`: faixas, cores, nomes da chuva e a mesma histerese do sketch.
 - `backend/`: o backend Python. `app.py` (FastAPI: WebSocket e rotas `/api`), `hub.py` (estado e mensagens), `serial_io.py` (pyserial: procura o Uno e reconecta), `mock.py` (Arduino de mentira para `--mock` e `MOCK=teste`), `firmware.py` (o `loop()` do sketch em Python), `cenarios.py` (os cenários da aba Simulação), `cenario_real.py` (os cenários tocados na maquete pelas linhas `S`), `alertas.py` (os alertas por email), `ia/` (o agente da aba IA) e `tests/` (pytest da conta do firmware).
+- `Dockerfile` e `backend/Dockerfile`: imagens do painel (Next.js standalone) e do backend; o `docker-compose.yml` fica na raiz do repositório.
 - `scripts/`: `backend.mjs`, `backend-setup.mjs` e `backend-test.mjs`, que acham o Python da `.venv` para os scripts do npm.
 - `lib/bridge/cliente.ts`: conexão do navegador com o WebSocket do backend, com reconexão.
 - `lib/fontes/`: a interface `FonteSensor`, a `FonteWebSocket` (bridge) e a `FonteSimulada`.
