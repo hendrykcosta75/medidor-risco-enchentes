@@ -49,14 +49,18 @@ if ! command -v arduino-cli >/dev/null 2>&1; then
 fi
 if ! arduino-cli core list 2>/dev/null | grep -q '^arduino:avr'; then
   amarelo "Instalando o core arduino:avr (precisa de internet)..."
-  arduino-cli core update-index >/dev/null && arduino-cli core install arduino:avr || { vermelho "Não consegui instalar o core."; exit 2; }
+  if ! { arduino-cli core update-index >/dev/null && arduino-cli core install arduino:avr; }; then
+    vermelho "Não consegui instalar o core."; exit 2
+  fi
 fi
 if ! command -v python3 >/dev/null 2>&1; then
   vermelho "python3 não encontrado."; exit 2
 fi
 if [ ! -x "$VENV/bin/python" ] || ! "$VENV/bin/python" -c 'import serial' 2>/dev/null; then
   amarelo "Preparando o pyserial em $VENV (só na primeira vez)..."
-  python3 -m venv "$VENV" && "$VENV/bin/pip" -q --disable-pip-version-check install pyserial || { vermelho "Não consegui instalar o pyserial."; exit 2; }
+  if ! { python3 -m venv "$VENV" && "$VENV/bin/pip" -q --disable-pip-version-check install pyserial; }; then
+    vermelho "Não consegui instalar o pyserial."; exit 2
+  fi
 fi
 verde "ok: $(arduino-cli version | head -1)"
 
