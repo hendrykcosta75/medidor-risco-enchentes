@@ -7,7 +7,9 @@
   <img src="https://img.shields.io/badge/Arduino-Uno-00878F?logo=arduino&logoColor=white" alt="Arduino Uno">
   <img src="https://img.shields.io/badge/Next.js-15-000000?logo=nextdotjs&logoColor=white" alt="Next.js 15">
   <img src="https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white" alt="TypeScript 5">
-  <a href="https://github.com/hendrykcosta75/medidor-risco-enchentes/releases/tag/uno-v1.0.0"><img src="https://img.shields.io/badge/firmware-uno--v1.0.0-0ea5e9" alt="Firmware uno-v1.0.0"></a>
+  <img src="https://img.shields.io/badge/Python-FastAPI-3776AB?logo=python&logoColor=white" alt="Python com FastAPI">
+  <a href="https://github.com/hendrykcosta75/medidor-risco-enchentes/releases/tag/uno-v1.1.0"><img src="https://img.shields.io/badge/firmware-uno--v1.1.0-0ea5e9" alt="Firmware uno-v1.1.0"></a>
+  <a href="https://github.com/hendrykcosta75/medidor-risco-enchentes/releases/tag/dashboard-v1.1.0"><img src="https://img.shields.io/badge/painel-dashboard--v1.1.0-6366f1" alt="Painel dashboard-v1.1.0"></a>
   <img src="https://img.shields.io/badge/status-em%20desenvolvimento-f59e0b" alt="Status: em desenvolvimento">
 </p>
 
