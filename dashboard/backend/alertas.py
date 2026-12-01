@@ -4,7 +4,8 @@ com o painel fechado. Regra:
   - a mesma faixa só repete depois de 10 minutos;
   - email de "voltou ao normal" quando cai para a faixa 2 ou menos depois de
     um alerta;
-  - com dados simulados (mock) só dispara se o interruptor estiver ligado.
+  - com dados simulados (mock, ou um cenário tocado na maquete) só dispara se
+    o interruptor estiver ligado.
 A lista de destinatários fica em data/emails.json (fora do git) e é criada
 vazia se não existir. Erro de SMTP vai para o painel e não derruba nada.
 
@@ -242,13 +243,13 @@ class Alertas:
     def _salvar(self):
         ARQ_EMAILS.write_text(json.dumps(self.emails, indent=2) + "\n", "utf-8")
 
-    async def enviar(self, tipo: str, leitura):
+    async def enviar(self, tipo: str, leitura, simulado: bool | None = None):
         agora_ms = int(time.time() * 1000)
         if not self.emails:
             self.ultimo_envio = {"quando": agora_ms, "assunto": None, "ok": False, "para": 0, "erro": "Nenhum email na lista."}
             self._avisar()
             return
-        email = montar_email(tipo, leitura, simulado=self.simulado)
+        email = montar_email(tipo, leitura, simulado=self.simulado if simulado is None else simulado)
         para = list(self.emails)
         self.enviando = True
         self._avisar()
@@ -269,11 +270,13 @@ class Alertas:
             self.enviando = False
             self._avisar()
 
-    def ao_ler(self, leitura: dict):
-        """Cada leitura DADOS passa por aqui."""
+    def ao_ler(self, leitura: dict, simulado: bool = False):
+        """Cada leitura DADOS passa por aqui. simulado: a leitura vem de um
+        cenário tocado na maquete (o Arduino é real, os valores não)."""
         f = leitura["faixa"]
         anterior, self.faixa_anterior = self.faixa_anterior, f
-        if self.simulado and not self.disparar_simulados:
+        simulado = self.simulado or simulado
+        if simulado and not self.disparar_simulados:
             self.em_alerta = False
             return
         agora = time.time()
@@ -282,10 +285,10 @@ class Alertas:
             self.em_alerta = True
             if agora - self.enviado_em.get(f, float("-inf")) >= ESPERA_S:
                 self.enviado_em[f] = agora
-                asyncio.create_task(self.enviar("alerta", leitura))
+                asyncio.create_task(self.enviar("alerta", leitura, simulado))
         elif self.em_alerta and f <= 2:
             self.em_alerta = False
-            asyncio.create_task(self.enviar("normal", leitura))
+            asyncio.create_task(self.enviar("normal", leitura, simulado))
 
     async def comando(self, msg: dict, ultima_leitura) -> str | None:
         """adicionar, remover, simulados, teste. Devolve um erro em texto ou None."""

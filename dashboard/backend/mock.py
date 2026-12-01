@@ -28,16 +28,20 @@ class MockMedidor:
         self.cenario = None  # {"id", "titulo", "passos", "i"}
         self._fw = Firmware()
         self._tarefa = None
+        # o medidor_enchentes também responde aos comandos da aba Saúde
+        self._comandos = MockTeste(linha, so_comandos=True)
 
     def iniciar(self):
         self._tarefa = asyncio.create_task(self._rodar())
+        self._comandos.iniciar()
 
     def parar(self):
         if self._tarefa:
             self._tarefa.cancel()
+        self._comandos.parar()
 
     def enviar(self, texto: str) -> bool:
-        return True  # o medidor_enchentes não lê comandos
+        return self._comandos.enviar(texto)
 
     def _estado(self):
         c = self.cenario
@@ -98,21 +102,27 @@ class MockMedidor:
             r = self._fw.passo(nivel, chuva)
             if r:
                 self.linha(r[0])
+                # a mesma linha de sensores brutos que o .ino manda depois de cada DADOS
+                adc = round(1023 - chuva * (1023 - 250) / 100)
+                self.linha(f"dist={25 - nivel:.1f}cm  chuva_adc={adc}")
 
 
 class MockTeste:
     """teste_hardware.ino: leitura a cada 1 s e resposta aos comandos."""
 
-    def __init__(self, linha):
+    def __init__(self, linha, so_comandos: bool = False):
         self.linha = linha
+        self.so_comandos = so_comandos  # dentro do MockMedidor: sem leitura periódica nem abertura
         self.fila: asyncio.Queue = asyncio.Queue()
         self.t = 0
         self.todos = False
         self._tarefas = []
 
     def iniciar(self):
-        self._tarefas = [asyncio.create_task(self._trabalhar()), asyncio.create_task(self._relogio())]
-        self.fila.put_nowait(self._abertura)
+        self._tarefas = [asyncio.create_task(self._trabalhar())]
+        if not self.so_comandos:
+            self._tarefas.append(asyncio.create_task(self._relogio()))
+            self.fila.put_nowait(self._abertura)
 
     def parar(self):
         for t in self._tarefas:

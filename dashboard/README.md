@@ -23,8 +23,8 @@ Abra http://localhost:3000. O `dev:all` sobe o backend e o painel juntos; `Ctrl+
 
 Antes, gravem no Uno o sketch certo:
 
-- **Painel:** `medidor_enchentes`, que manda `DADOS;nivel_cm;nivel_pct;volume_l;chuva_pct;indice;faixa` uma vez por segundo.
-- **Aba Saúde:** `teste_hardware`, que responde aos comandos de um caractere.
+- **Painel, Saúde e Simulação:** `medidor_enchentes`, que manda `DADOS;nivel_cm;nivel_pct;volume_l;chuva_pct;indice;faixa` uma vez por segundo, responde aos comandos de teste da aba Saúde e segue os cenários da aba Simulação.
+- O `teste_hardware` continua servindo para conferir a montagem antes, e a aba Saúde também funciona com ele.
 
 Feche o Monitor Serial da Arduino IDE antes: só um programa por vez abre a porta.
 
@@ -83,9 +83,9 @@ Só com `?simulada` na URL. O botão `demo`, no canto de baixo à direita, abre 
 
 ## Aba Saúde
 
-Em http://localhost:3000/saude ficam os testes da montagem: acender cada LED, a sequência D7 → D2, acender e apagar todos, o diagnóstico elétrico dos LEDs, o bipe do buzzer, a distância do HC-SR04 com o gráfico dos últimos 60 s, o diagnóstico da fiação do TRIG e do ECHO, a leitura bruta do sensor de chuva com os pontos de calibração e um monitor serial para mandar comandos à mão.
+Em http://localhost:3000/saude ficam os testes da montagem: acender cada LED, a sequência D7 → D2, acender e apagar todos, o diagnóstico elétrico dos LEDs, o bipe do buzzer, a distância do HC-SR04 com o gráfico dos últimos 60 s, o diagnóstico da fiação do TRIG e do ECHO, a leitura bruta do sensor de chuva com os pontos de calibração e um monitor serial com as linhas que chegam.
 
-Cada controle manda pelo backend o mesmo comando de um caractere do Monitor Serial (`1`–`6`, `l`, `a`, `d`, `b`, `r`, `u`, `h`), então o Uno precisa estar com o sketch `teste_hardware` gravado. O interruptor de cada LED liga com `1`–`6` (o sketch acende só aquele LED) e desliga com `aa` (acende e apaga todos), porque o sketch não tem um comando para apagar um LED só. Com `/saude?simulada` quem responde é um simulador no navegador (`lib/hardware/simulado.ts`).
+Cada controle manda pelo backend o mesmo comando de um caractere do Monitor Serial (`1`–`6`, `l`, `a`, `d`, `b`, `r`, `u`, `h`), que o `medidor_enchentes` e o `teste_hardware` entendem igual. Com o `medidor_enchentes`, o loop pausa durante o teste e volta sozinho, a distância e a chuva vêm da linha `dist=...` que ele manda depois de cada `DADOS`, e um LED segurado volta a mostrar a faixa depois de 60 s. O interruptor de cada LED liga com `1`–`6` (o sketch acende só aquele LED) e desliga com `aa` (acende e apaga todos), porque o sketch não tem um comando para apagar um LED só. Com `/saude?simulada` quem responde é um simulador no navegador (`lib/hardware/simulado.ts`).
 
 ## Aba Esquema
 
@@ -107,7 +107,12 @@ Em http://localhost:3000/simulacao ficam sete cenários prontos para testar o pa
 | Fronteira entre faixas | histerese de 3 no limiar 40 |
 | Sensor sem eco e leitura perdida | nível congelado sem eco; 8 s sem linhas mostram "sem dados" |
 
-Cada cartão mostra a prévia do índice e das faixas. **Tocar** pede ao backend simulado (`npm run dev:mock`) que mande as linhas `DADOS` do cenário, uma por segundo, no lugar do rio automático; todo painel aberto recebe. No fim, o último estado fica parado até **Voltar ao rio automático**. As linhas e a prévia saem de `backend/firmware.py` (pela rota `/api/cenarios`), que repete o `loop()` do sketch (filtro do ultrassônico, arredondamentos, corte da chuva abaixo de 10%, índice = nível% + chuva% × 0,30 limitado a 100, limiares 0/20/40/60/75/90 e histerese de 3). Com o Arduino de verdade ligado, os cenários ficam desligados, para não misturar dados inventados com os reais.
+Cada cartão mostra a prévia do índice e das faixas. **Tocar** funciona nos dois modos:
+
+- **Arduino de verdade (`npm run dev:all`):** a maquete segue o cenário. A cada segundo o backend manda à placa uma linha `S<nivel_pct>,<chuva_pct>` com o passo (`backend/cenario_real.py`), a placa troca os sensores por esses valores e os LEDs, o pisca e o buzzer reagem; as linhas `DADOS` que aparecem são as da placa. No cenário sem eco, o backend manda `S*,<chuva>` (nível congelado) e descarta as linhas dos segundos "perdidos". As leituras do cenário contam como simuladas: os alertas por email só saem com o interruptor **Disparar com dados simulados** ligado. **Voltar aos sensores** manda `S-`; se o backend parar, a placa volta sozinha depois de 3 s.
+- **Backend simulado (`npm run dev:mock`):** o backend manda as linhas `DADOS` do cenário, uma por segundo, no lugar do rio automático.
+
+Todo painel aberto recebe. No fim, o último estado fica parado até voltar ao automático. As linhas e a prévia saem de `backend/firmware.py` (pela rota `/api/cenarios`), que repete o `loop()` do sketch (filtro do ultrassônico, arredondamentos, corte da chuva abaixo de 10%, índice = nível% + chuva% × 0,30 limitado a 100, limiares 0/20/40/60/75/90 e histerese de 3).
 
 ## Aba IA
 
@@ -118,7 +123,7 @@ Em http://localhost:3000/ia fica um assistente que responde sobre o medidor em p
 | `ler_leitura_atual` | nível, chuva, índice, faixa e há quanto tempo chegou |
 | `historico_recente` | as leituras dos últimos segundos, com mínimo, máximo, faixas e tendência |
 | `verificar_saude` | backend respondendo, Arduino conectado ou simulado, linhas DADOS chegando, outro sketch gravado |
-| `listar_cenarios` e `tocar_cenario` | os cenários da aba Simulação; tocar só funciona com o backend simulado |
+| `listar_cenarios` e `tocar_cenario` | os cenários da aba Simulação; com o Arduino real, a maquete segue o cenário |
 | `explicar_projeto` | trechos do README e do bloco CONFIGURACAO do sketch (fórmula, faixas, pinagem, configuração, serial, calibração) |
 | `mostrar_bloco` | põe um bloco de interface na conversa (veja abaixo) |
 
@@ -139,7 +144,7 @@ Quem envia é o backend (`backend/alertas.py`, com `smtplib`), que vê toda linh
 - um email ao subir para a faixa 5 (perigo) e outro ao entrar na 6 (transbordo);
 - a mesma faixa só repete depois de 10 minutos;
 - um email de "voltou ao normal" quando o rio cai para a faixa 2 ou menos depois de um alerta;
-- com o backend simulado (`npm run dev:mock`), nada sai sozinho, a não ser que o interruptor esteja ligado (para a demonstração).
+- com dados simulados (o `npm run dev:mock` ou um cenário tocado na maquete), nada sai sozinho, a não ser que o interruptor esteja ligado (para a demonstração).
 
 O email é em português, com HTML no estilo do painel (o céu, a logo do título e o índice grande na cor da faixa) e versão em texto. Ele vai pelo SMTP `100.86.104.12:25` (pela Tailscale), com o remetente `alerta@medidor.entelechy.com.br`. Os nomes das variáveis estão no `.env.example`, e `EMAIL_TRANSPORTE=json` não envia nada, só registra no terminal. Se o SMTP falhar, o erro aparece no painel de email e o backend continua.
 
@@ -147,12 +152,12 @@ O email é em português, com HTML no estilo do painel (o céu, a logo do títul
 
 - `lib/protocolo.ts`: parser e formato da linha `DADOS;...`.
 - `lib/faixas.ts`: faixas, cores, nomes da chuva e a mesma histerese do sketch.
-- `backend/`: o backend Python. `app.py` (FastAPI: WebSocket e rotas `/api`), `hub.py` (estado e mensagens), `serial_io.py` (pyserial: procura o Uno e reconecta), `mock.py` (Arduino de mentira para `--mock` e `MOCK=teste`), `firmware.py` (o `loop()` do sketch em Python), `cenarios.py` (os cenários da aba Simulação), `alertas.py` (os alertas por email), `ia/` (o agente da aba IA) e `tests/` (pytest da conta do firmware).
+- `backend/`: o backend Python. `app.py` (FastAPI: WebSocket e rotas `/api`), `hub.py` (estado e mensagens), `serial_io.py` (pyserial: procura o Uno e reconecta), `mock.py` (Arduino de mentira para `--mock` e `MOCK=teste`), `firmware.py` (o `loop()` do sketch em Python), `cenarios.py` (os cenários da aba Simulação), `cenario_real.py` (os cenários tocados na maquete pelas linhas `S`), `alertas.py` (os alertas por email), `ia/` (o agente da aba IA) e `tests/` (pytest da conta do firmware).
 - `scripts/`: `backend.mjs`, `backend-setup.mjs` e `backend-test.mjs`, que acham o Python da `.venv` para os scripts do npm.
 - `lib/bridge/cliente.ts`: conexão do navegador com o WebSocket do backend, com reconexão.
 - `lib/fontes/`: a interface `FonteSensor`, a `FonteWebSocket` (bridge) e a `FonteSimulada`.
 - `hooks/useSensorStream.ts`: devolve `{ leitura, status, ultimaAtualizacao }`, com status `conectando`, `ao vivo`, `sem dados` ou `desconectado`.
-- `lib/hardware/`: comandos e parser das linhas do `teste_hardware`, a interface `FonteHardware`, a `HardwareWebSocket` (bridge) e o simulador.
+- `lib/hardware/`: comandos e parser das linhas de teste (`medidor_enchentes` e `teste_hardware`), a interface `FonteHardware`, a `HardwareWebSocket` (bridge) e o simulador.
 - `hooks/useHardware.ts`: transforma as linhas do sketch no estado da aba Saúde e expõe `enviar(comando)`.
 - `lib/circuito.ts` e `esquema/`: ligações do circuito e a fonte da figura 3D.
 - `lib/ia/blocos.ts`: os tipos dos blocos que a aba IA desenha.

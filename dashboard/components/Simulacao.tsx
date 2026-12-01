@@ -205,6 +205,8 @@ interface PropsAgora {
   estado: EstadoCenario;
   titulo: string | null;
   parar(): void;
+  /** Arduino de verdade: a maquete segue o cenário */
+  maquete?: boolean;
 }
 
 function CardAgoraBase({
@@ -213,6 +215,7 @@ function CardAgoraBase({
   estado,
   titulo,
   parar,
+  maquete = false,
 }: PropsAgora) {
   const segundos = useSegundosDesde(ultimaAtualizacao);
   const semDados = segundos === null || segundos > 5;
@@ -227,11 +230,15 @@ function CardAgoraBase({
 
   const situacao =
     estado.estado === "tocando"
-      ? `tocando · ${estado.passo ?? 0} de ${estado.total ?? 0} s`
+      ? `${maquete ? "maquete seguindo" : "tocando"} · ${estado.passo ?? 0} de ${estado.total ?? 0} s`
       : estado.estado === "fim"
-        ? "fim do cenário · segurando o último estado"
+        ? maquete
+          ? "fim do cenário · a maquete segura o último estado"
+          : "fim do cenário · segurando o último estado"
         : estado.estado === "automatico"
-          ? "rio automático do bridge simulado"
+          ? maquete
+            ? "sensores da maquete"
+            : "rio automático do bridge simulado"
           : "sem cenário";
 
   return (
@@ -303,7 +310,7 @@ function CardAgoraBase({
           onClick={parar}
           className="mt-4 h-9 self-start rounded-full bg-elevado px-4 text-[13px] font-medium text-texto transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-texto"
         >
-          Voltar ao rio automático
+          {maquete ? "Voltar aos sensores" : "Voltar ao rio automático"}
         </button>
       )}
     </section>

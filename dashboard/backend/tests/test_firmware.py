@@ -68,3 +68,15 @@ def test_cenario_sem_eco_perde_linhas():
     passos = rodar_cenario(next(c for c in CENARIOS if c.id == "sem-eco"))
     assert sum(1 for p in passos if p["perdida"]) == 8
     assert all(p["linha"] is None for p in passos if p["perdida"])
+
+
+def test_linhas_s_dos_cenarios_para_a_maquete():
+    from backend.cenario_real import linha_s
+
+    passos = rodar_cenario(next(c for c in CENARIOS if c.id == "enchente"))
+    l = passos[-1]["leitura"]
+    assert linha_s(passos[-1]) == f"S{l['nivelPct']},{l['chuvaPct']}\n"
+    sem_eco = rodar_cenario(next(c for c in CENARIOS if c.id == "sem-eco"))
+    linhas = [linha_s(p) for p in sem_eco]
+    assert linhas[10].startswith("S*,")  # HC-SR04 sem eco: a placa congela o nível
+    assert all(0 <= int(x[1:].split(",")[0]) <= 100 for x in linhas if not x.startswith("S*"))

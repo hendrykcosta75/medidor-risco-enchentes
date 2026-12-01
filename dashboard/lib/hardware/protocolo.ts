@@ -1,5 +1,6 @@
-// Linhas que o sketch teste_hardware.ino manda pela serial (9600 baud) e os
-// comandos que ele aceita. A aba de testes conversa com o Uno só por aqui.
+// Linhas de teste que o medidor_enchentes.ino e o teste_hardware.ino mandam
+// pela serial (9600 baud) e os comandos que os dois aceitam. A aba de testes
+// conversa com o Uno só por aqui.
 
 export const COMANDOS = {
   segurarLed: (i: number) => String(i + 1), // 1..6

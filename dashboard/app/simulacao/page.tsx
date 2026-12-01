@@ -8,8 +8,10 @@ import { useCenarios } from "@/hooks/useCenarios";
 
 /**
  * Aba Simulação: cenários prontos para testar o painel sem o Arduino. Cada
- * cartão pede ao backend simulado (npm run dev:mock) que toque o cenário; ele manda
- * as linhas DADOS que o firmware mandaria (backend/firmware.py), um segundo
+ * cartão pede ao backend que toque o cenário. No modo simulado ele manda as
+ * linhas DADOS que o firmware mandaria (backend/firmware.py); com o Arduino de
+ * verdade, a placa troca os sensores pelos valores do cenário e a maquete
+ * reage (LEDs, pisca e buzzer). Um segundo
  * por linha, e todo painel aberto recebe.
  */
 export default function Simulacao() {
@@ -40,13 +42,13 @@ export default function Simulacao() {
     conexao !== "conectado" && origem === "bridge desligado"
       ? "O bridge está desligado. Rodem npm run dev:mock na pasta dashboard."
       : (cenario.motivo ??
-        (origem.startsWith("Arduino") || origem === "bridge sem Arduino"
-          ? "O bridge está ligado no Arduino de verdade. Os cenários só tocam no bridge simulado (npm run dev:mock), para não misturar dados inventados com os reais."
+        (origem === "bridge sem Arduino"
+          ? "O backend não encontrou o Arduino. Confiram o cabo USB."
           : origem.includes("MOCK=teste")
-            ? "O bridge está simulando o teste_hardware. Rodem npm run dev:mock."
-            : origem.includes("MOCK=1")
-              ? "Este bridge simulado não conhece os cenários: reiniciem o npm run dev:mock para carregar a versão nova."
-              : "Esperando o bridge."));
+            ? "O backend está simulando o teste_hardware. Rodem npm run dev:mock."
+            : "Esperando o backend."));
+  // com o Arduino de verdade, a maquete segue o cenário (linhas S para a placa)
+  const maquete = origem.startsWith("Arduino");
   const tituloAtual = cenarios?.find((c) => c.id === cenario.id)?.titulo ?? null;
 
   return (
@@ -84,6 +86,7 @@ export default function Simulacao() {
             estado={cenario}
             titulo={tituloAtual}
             parar={voltarAoAutomatico}
+            maquete={maquete}
           />
         </div>
       </main>

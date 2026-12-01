@@ -154,13 +154,14 @@ def tocar_cenario(hub, entrada):
         return {"ok": False, "motivo": f"Não conheço o cenário {id_!r}. Usem listar_cenarios."}
     recusa = hub.pedido_cenario({"tipo": "cenario", "acao": "parar"} if id_ == "automatico" else {"tipo": "cenario", "acao": "tocar", "id": id_})
     if recusa:
-        return {"ok": False, "motivo": f"Não tocou: {recusa['motivo']}. Os cenários só tocam no backend simulado (npm run dev:mock)."}
+        return {"ok": False, "motivo": f"Não tocou: {recusa['motivo']}."}
     c = achar_cenario(id_)
     return {
         "ok": True,
         "estado": hub.cenario.get("estado"),
         "cenario": {"id": c.id, "titulo": c.titulo, "duracao_s": len(rodar_cenario(c))} if c else "rio automático",
-        "dica": "Acompanhem no Painel ou na aba Simulação.",
+        "maquete": hub.tocador is not None,
+        "dica": ("A maquete segue o cenário: os LEDs e o buzzer reagem. " if hub.tocador else "") + "Acompanhem no Painel ou na aba Simulação.",
         "fim": None if id_ == "automatico" else "No fim, o último estado fica parado (o rio automático não volta sozinho); para voltar, toque o id 'automatico'.",
     }
 
@@ -222,7 +223,7 @@ FERRAMENTAS = [
        "Confere a saúde do sistema: se o backend responde, se o Arduino está conectado (ou simulado), se as linhas DADOS estão chegando, há quanto tempo, e se chegam linhas de outro sketch. Devolve problemas e o que fazer."),
     _f("listar_cenarios", "Lista os cenários prontos da aba Simulação (id, o que fazem, duração e as faixas por onde passam)."),
     _f("tocar_cenario",
-       "Toca um cenário no backend simulado (as linhas DADOS do cenário substituem o rio automático, uma por segundo, e o painel mostra). Use id 'automatico' para voltar ao rio automático. Só funciona com o Arduino simulado (npm run dev:mock); com o Arduino real fica bloqueado.",
+       "Toca um cenário, um passo por segundo. Com o Arduino real, a maquete segue o cenário (a placa troca os sensores pelos valores do cenário e os LEDs e o buzzer reagem); no backend simulado, as linhas do cenário substituem o rio automático. Use id 'automatico' para voltar aos sensores (ou ao rio automático).",
        {"type": "object", "properties": {"id": {"type": "string", "enum": ["automatico", *[c.id for c in CENARIOS]],
                                                 "description": "id do cenário, ou 'automatico'"}},
         "required": ["id"], "additionalProperties": False}),
